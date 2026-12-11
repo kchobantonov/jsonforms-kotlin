@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertCountEquals
@@ -26,13 +27,19 @@ import androidx.compose.ui.unit.dp
 import com.chobantonov.jsonfroms.compose.JsonForms
 import com.chobantonov.jsonfroms.core.models.ControlElement
 import com.chobantonov.jsonfroms.core.models.JsonSchema
+import com.chobantonov.jsonfroms.core.models.Rule
+import com.chobantonov.jsonfroms.core.models.RuleEffect
+import com.chobantonov.jsonfroms.core.models.SchemaBasedCondition
+import com.chobantonov.jsonfroms.core.models.buildJsonSchema
 import com.chobantonov.jsonfroms.core.store.JsonFormsI18nState
 import com.chobantonov.jsonfroms.core.store.CombinedValidityStatus
 import com.chobantonov.jsonfroms.extended.renderers.cupertinoExtendedRenderers
 import com.chobantonov.jsonfroms.extended.renderers.materialExtendedRenderers
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.put
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -73,6 +80,220 @@ class DurationControlUiTest {
     @Test fun cupertinoPickerFitsNarrowHost() = narrowPicker(true)
     @Test fun materialBulgarianPickerFitsNarrowHost() = narrowPicker(false, "bg")
     @Test fun cupertinoBulgarianPickerFitsNarrowHost() = narrowPicker(true, "bg")
+    @Test fun materialClearingTupleDurationKeepsLaterPosition() = clearTuplePosition(false)
+    @Test fun cupertinoClearingTupleDurationKeepsLaterPosition() = clearTuplePosition(true)
+    @Test fun materialClearingTupleTailDurationKeepsLaterPosition() = clearTupleTail(false)
+    @Test fun cupertinoClearingTupleTailDurationKeepsLaterPosition() = clearTupleTail(true)
+    @Test fun materialDurationDiscardsPickerOnHostReplacement() = hostReplacement(false)
+    @Test fun cupertinoDurationDiscardsPickerOnHostReplacement() = hostReplacement(true)
+    @Test fun materialDurationDropsPickerAfterArrayIndexShift() = arrayIndexShiftDropsPicker(false)
+    @Test fun cupertinoDurationDropsPickerAfterArrayIndexShift() = arrayIndexShiftDropsPicker(true)
+    @Test fun materialDurationDiscardsPickerOnSamePathControlRebind() = samePathControlRebind(false)
+    @Test fun cupertinoDurationDiscardsPickerOnSamePathControlRebind() = samePathControlRebind(true)
+    @Test fun materialDurationKeepsIncompleteTextOnOptionUpdate() = optionUpdateKeepsIncompleteText(false)
+    @Test fun cupertinoDurationKeepsIncompleteTextOnOptionUpdate() = optionUpdateKeepsIncompleteText(true)
+    @Test fun materialDurationDiscardsPickerWhenDisabled() = disableRule(false)
+    @Test fun cupertinoDurationDiscardsPickerWhenDisabled() = disableRule(true)
+    @Test fun materialDurationDiscardsPickerWhenHostBecomesReadonly() = hostReadonly(false)
+    @Test fun cupertinoDurationDiscardsPickerWhenHostBecomesReadonly() = hostReadonly(true)
+    @Test fun materialDurationInvalidActionLabelsUseTranslation() = invalidActionLabels(false)
+    @Test fun cupertinoDurationInvalidActionLabelsUseTranslation() = invalidActionLabels(true)
+
+    private fun invalidActionLabels(cupertino: Boolean) = runComposeUiTest {
+        var changes = 0
+        setContent {
+            JsonForms(data = Json.parseToJsonElement("""{"duration":"PT1H"}"""), schema = schema,
+                uischema = ControlElement("#/properties/duration", options = mapOf(
+                    "okLabel" to JsonPrimitive(true), "cancelLabel" to JsonPrimitive(false))),
+                i18n = JsonFormsI18nState(locale = "bg"),
+                renderers = if (cupertino) cupertinoExtendedRenderers else materialExtendedRenderers,
+                onChange = { changes++ })
+        }
+        onAllNodesWithContentDescription("Избери продължителност").onLast().performClick()
+        onNodeWithText("Прилагане").assertExists()
+        onNodeWithText("Отказ").assertExists()
+        assertEquals(0, changes)
+    }
+
+    private fun hostReplacement(cupertino: Boolean) = runComposeUiTest {
+        var data by mutableStateOf(Json.parseToJsonElement("""{"duration":"PT1H"}"""))
+        var changes = 0
+        setContent {
+            JsonForms(data = data, schema = schema,
+                uischema = ControlElement("#/properties/duration"),
+                renderers = if (cupertino) cupertinoExtendedRenderers else materialExtendedRenderers,
+                onChange = { data = it.data; changes++ })
+        }
+        onAllNodesWithContentDescription("Choose duration").onLast().performClick()
+        onAllNodesWithText("1").onLast().performTextReplacement("2")
+        runOnIdle { data = Json.parseToJsonElement("""{"duration":"PT3H"}""") }
+        waitForIdle()
+        onAllNodesWithText("Apply").assertCountEquals(0)
+        assertEquals(JsonPrimitive("PT3H"), data.jsonObject["duration"])
+        assertEquals(0, changes)
+    }
+
+    private fun arrayIndexShiftDropsPicker(cupertino: Boolean) = runComposeUiTest {
+        val tuple = JsonSchema(Json.parseToJsonElement("""{
+          "type":"array","prefixItems":[
+            {"type":"string","format":"duration"},
+            {"type":"string","format":"duration"}],"items":false
+        }""").jsonObject)
+        var data by mutableStateOf(Json.parseToJsonElement("""["PT1H","PT2H"]"""))
+        var changes = 0
+        setContent {
+            JsonForms(data = data, schema = tuple, uischema = ControlElement("#"),
+                renderers = if (cupertino) cupertinoExtendedRenderers else materialExtendedRenderers,
+                onChange = { data = it.data; changes++ })
+        }
+        onAllNodesWithContentDescription("Choose duration").onFirst().performClick()
+        onAllNodesWithText("1").onLast().performTextReplacement("3")
+        onAllNodesWithText("Apply").onLast().assertExists()
+        runOnIdle { data = Json.parseToJsonElement("""["PT2H"]""") }
+        waitForIdle()
+        onAllNodesWithText("Apply").assertCountEquals(0)
+        assertEquals(Json.parseToJsonElement("""["PT2H"]"""), data)
+        assertEquals(0, changes)
+    }
+
+    private fun samePathControlRebind(cupertino: Boolean) = runComposeUiTest {
+        val data = Json.parseToJsonElement("""{"duration":"PT1H"}""")
+        var control by mutableStateOf(ControlElement("#/properties/duration", name = "first"))
+        var changes = 0
+        setContent {
+            JsonForms(data = data, schema = schema, uischema = control,
+                renderers = if (cupertino) cupertinoExtendedRenderers else materialExtendedRenderers,
+                onChange = { changes++ })
+        }
+        onAllNodesWithContentDescription("Choose duration").onLast().performClick()
+        onAllNodesWithText("1").onLast().performTextReplacement("2")
+        runOnIdle {
+            control = ControlElement("#/properties/duration", options = mapOf(
+                "showActions" to JsonPrimitive(true)), name = "first")
+        }
+        waitForIdle()
+        onAllNodesWithText("Apply").onLast().assertExists()
+        runOnIdle {
+            control = ControlElement("#/properties/duration", options = mapOf(
+                "showActions" to JsonPrimitive(true)), name = "second")
+        }
+        waitForIdle()
+        onAllNodesWithText("Apply").assertCountEquals(0)
+        assertEquals(0, changes)
+    }
+
+    private fun optionUpdateKeepsIncompleteText(cupertino: Boolean) = runComposeUiTest {
+        val data = Json.parseToJsonElement("""{"duration":"PT1H"}""")
+        var control by mutableStateOf(ControlElement("#/properties/duration", name = "same"))
+        var changes = 0
+        var validity: CombinedValidityStatus? = null
+        setContent {
+            JsonForms(data = data, schema = schema, uischema = control,
+                renderers = if (cupertino) cupertinoExtendedRenderers else materialExtendedRenderers,
+                onChange = { changes++ }, onValidityChange = { validity = it.status })
+        }
+        onAllNodesWithText("PT1H").onFirst().performTextReplacement("P1")
+        waitForIdle()
+        assertEquals(CombinedValidityStatus.Pending, validity)
+        runOnIdle {
+            control = ControlElement("#/properties/duration", options = mapOf(
+                "showActions" to JsonPrimitive(true)), name = "same")
+        }
+        waitForIdle()
+        onAllNodesWithText("P1").onFirst().assertExists()
+        assertEquals(CombinedValidityStatus.Pending, validity)
+        assertEquals(0, changes)
+    }
+
+    private fun disableRule(cupertino: Boolean) = runComposeUiTest {
+        val lockedSchema = JsonSchema(Json.parseToJsonElement("""{
+          "type":"object","properties":{"duration":{"type":"string","format":"duration"},
+          "lock":{"type":"boolean"}}
+        }""").jsonObject)
+        val control = ControlElement("#/properties/duration", rule = Rule(
+            effect = RuleEffect.DISABLE,
+            condition = SchemaBasedCondition("#/properties/lock", buildJsonSchema {
+                put("const", JsonPrimitive(true))
+            }),
+        ))
+        var data by mutableStateOf<JsonElement>(Json.parseToJsonElement("""{"duration":"PT1H","lock":false}"""))
+        var changes = 0
+        setContent {
+            JsonForms(data = data, schema = lockedSchema, uischema = control,
+                renderers = if (cupertino) cupertinoExtendedRenderers else materialExtendedRenderers,
+                onChange = { data = it.data; changes++ })
+        }
+        onAllNodesWithContentDescription("Choose duration").onLast().performClick()
+        onAllNodesWithText("1").onLast().performTextReplacement("2")
+        runOnIdle { data = Json.parseToJsonElement("""{"duration":"PT1H","lock":true}""") }
+        waitForIdle()
+        onAllNodesWithText("Apply").assertCountEquals(0)
+        onAllNodesWithContentDescription("Choose duration").assertCountEquals(0)
+        runOnIdle { data = Json.parseToJsonElement("""{"duration":"PT1H","lock":false}""") }
+        waitForIdle()
+        onAllNodesWithText("Apply").assertCountEquals(0)
+        assertEquals(JsonPrimitive("PT1H"), data.jsonObject["duration"])
+        assertEquals(0, changes)
+    }
+
+    private fun hostReadonly(cupertino: Boolean) = runComposeUiTest {
+        var data by mutableStateOf(Json.parseToJsonElement("""{"duration":"PT1H"}"""))
+        var readonly by mutableStateOf(false)
+        var changes = 0
+        setContent {
+            JsonForms(data = data, schema = schema,
+                uischema = ControlElement("#/properties/duration"), readonly = readonly,
+                renderers = if (cupertino) cupertinoExtendedRenderers else materialExtendedRenderers,
+                onChange = { data = it.data; changes++ })
+        }
+        onAllNodesWithContentDescription("Choose duration").onLast().performClick()
+        onAllNodesWithText("1").onLast().performTextReplacement("2")
+        runOnIdle { readonly = true }
+        waitForIdle()
+        onAllNodesWithText("Apply").assertCountEquals(0)
+        onAllNodesWithContentDescription("Choose duration").assertCountEquals(0)
+        runOnIdle { readonly = false }
+        waitForIdle()
+        onAllNodesWithText("Apply").assertCountEquals(0)
+        assertEquals(JsonPrimitive("PT1H"), data.jsonObject["duration"])
+        assertEquals(0, changes)
+    }
+
+    private fun clearTupleTail(cupertino: Boolean) = runComposeUiTest {
+        val tuple = JsonSchema(Json.parseToJsonElement(
+            """{"type":"array","prefixItems":[{"type":"boolean"}],
+              "items":{"type":"string","format":"duration"}}"""
+        ).jsonObject)
+        var data by mutableStateOf(Json.parseToJsonElement("""[true,"PT1H","PT2H"]"""))
+        var writes = 0
+        setContent {
+            JsonForms(data = data, schema = tuple, uischema = ControlElement("#"),
+                renderers = if (cupertino) cupertinoExtendedRenderers else materialExtendedRenderers,
+                onChange = { data = it.data; writes++ })
+        }
+        onAllNodes(hasSetTextAction()).onFirst().performTextReplacement("")
+        waitForIdle()
+        assertEquals(Json.parseToJsonElement("""[true,"","PT2H"]"""), data)
+        assertEquals(1, writes)
+    }
+
+    private fun clearTuplePosition(cupertino: Boolean) = runComposeUiTest {
+        val tuple = JsonSchema(Json.parseToJsonElement(
+            """{"type":"array","prefixItems":[{"type":"string","format":"duration"},
+              {"type":"string"}],"items":false}"""
+        ).jsonObject)
+        var data by mutableStateOf(Json.parseToJsonElement("""["PT1H","later"]"""))
+        var writes = 0
+        setContent {
+            JsonForms(data = data, schema = tuple, uischema = ControlElement("#"),
+                renderers = if (cupertino) cupertinoExtendedRenderers else materialExtendedRenderers,
+                onChange = { data = it.data; writes++ })
+        }
+        onAllNodes(hasSetTextAction()).onFirst().performTextReplacement("")
+        waitForIdle()
+        assertEquals(Json.parseToJsonElement("""["","later"]"""), data)
+        assertEquals(1, writes)
+    }
 
     private fun globalShowActions(cupertino: Boolean) = runComposeUiTest {
         val data = Json.parseToJsonElement("""{"duration":"PT1H30M"}""")

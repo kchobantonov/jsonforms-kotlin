@@ -1,5 +1,6 @@
 package com.chobantonov.jsonfroms.material.renderers
 
+import com.chobantonov.jsonfroms.core.store.JsonFormsI18nState
 import com.chobantonov.jsonfroms.core.store.Translator
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -60,5 +61,25 @@ class MaterialTooltipTranslationsTest {
 
         assertEquals("Next", translatedText(translator, null, "Next", "Next"))
         assertEquals("Next", receivedId)
+    }
+
+    @Test
+    fun arrayActionsUseBulgarianFallbacksAndKeepScopedOverrides() {
+        val bulgarian = JsonFormsI18nState(locale = "bg-BG")
+        assertEquals(ActionText("Добави елемент", "Добави елемент"), translatedArrayActionText(
+            bulgarian, "rows", "addTooltip", "addAriaLabel", "Add item",
+        ))
+        assertEquals(ActionText("Изтрий", "Изтрий елемент"), translatedArrayActionText(
+            bulgarian, "rows", "removeTooltip", "removeAriaLabel", "Delete", "Delete item",
+        ))
+        assertEquals(ActionText("Премести нагоре", "Премести нагоре"), translatedArrayActionText(
+            bulgarian, "rows", "up", "upAriaLabel", "Move up",
+        ))
+        val overridden = bulgarian.copy(translate = Translator { key, fallback, _ ->
+            if (key == "rows.addAriaLabel") "Добави ред" else fallback
+        })
+        assertEquals(ActionText("Добави елемент", "Добави ред"), translatedArrayActionText(
+            overridden, "rows", "addTooltip", "addAriaLabel", "Add item",
+        ))
     }
 }

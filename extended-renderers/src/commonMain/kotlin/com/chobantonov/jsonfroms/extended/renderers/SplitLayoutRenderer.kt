@@ -116,13 +116,13 @@ internal fun SplitLayout(props: ComposeJsonFormsRendererProps) {
                 (maxWidth.value - (elements.size - 1) * separatorExtent).coerceAtLeast(0f).dp.toPx()
             }.coerceAtLeast(1f)
             val width = maxWidth.value
-            val weights = remember(props.uischema, elements) {
+            val weights = remember(props.path, props.id, props.uischema.name, elements) {
                 mutableStateListOf<Float>().apply {
                     addAll(initialHorizontalSplitWeights(elements, width, props.uischema.options, props.config))
                 }
             }
-            var userResized by remember(props.uischema, elements) { mutableStateOf(false) }
-            LaunchedEffect(width, separatorExtent, props.config, userResized) {
+            var userResized by remember(props.path, props.id, props.uischema.name, elements) { mutableStateOf(false) }
+            LaunchedEffect(width, separatorExtent, props.config, props.uischema.options, elements, userResized) {
                 if (!userResized) {
                     val initial = initialHorizontalSplitWeights(elements, width, props.uischema.options, props.config)
                     initial.forEachIndexed { index, value ->
@@ -155,14 +155,14 @@ internal fun SplitLayout(props: ComposeJsonFormsRendererProps) {
                 val totalPixels = with(density) {
                     (maxHeight.value - (elements.size - 1) * separatorExtent).coerceAtLeast(0f).dp.toPx()
                 }.coerceAtLeast(1f)
-                val weights = remember(props.uischema, elements) {
+                val weights = remember(props.path, props.id, props.uischema.name, elements) {
                     mutableStateListOf<Float>().apply { addAll(initialVerticalSplitWeights(elements, heightDp, separatorExtent)) }
                 }
-                val naturalHeights = remember(props.uischema, elements) {
+                val naturalHeights = remember(props.path, props.id, props.uischema.name, elements) {
                     mutableStateListOf<Float>().apply { addAll(List(elements.size) { 0f }) }
                 }
-                var userResized by remember(props.uischema, elements) { mutableStateOf(false) }
-                LaunchedEffect(heightDp, separatorExtent, naturalHeights.toList(), userResized) {
+                var userResized by remember(props.path, props.id, props.uischema.name, elements) { mutableStateOf(false) }
+                LaunchedEffect(heightDp, separatorExtent, props.uischema.options, elements, naturalHeights.toList(), userResized) {
                     if (!userResized) {
                         val initial = initialVerticalSplitWeights(elements, heightDp, separatorExtent, naturalHeights)
                         initial.forEachIndexed { index, value ->

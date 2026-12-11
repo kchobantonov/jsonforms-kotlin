@@ -44,6 +44,37 @@ class AdditionalPatternPropertiesUiTest {
     @Test fun cupertinoNestedDynamicValueKeepsExactPath() = nestedDynamic(true, "flag")
     @Test fun materialNestedDottedDynamicValueKeepsExactPath() = nestedDynamic(false, "flag.dot")
     @Test fun cupertinoNestedDottedDynamicValueKeepsExactPath() = nestedDynamic(true, "flag.dot")
+    @Test fun materialAddOverlappingObjectCombinesDefaults() = addOverlappingObject(false)
+    @Test fun cupertinoAddOverlappingObjectCombinesDefaults() = addOverlappingObject(true)
+
+    private fun addOverlappingObject(cupertino: Boolean) = runComposeUiTest {
+        val schema = JsonSchema(Json.parseToJsonElement(
+            """{"type":"object","properties":{"entries":{"type":"object",
+              "patternProperties":{"^sensor_":{"type":"object","properties":{"left":{"type":"string","default":"L"}},"required":["left"]},
+              "_pair$":{"type":"object","properties":{"right":{"type":"integer","default":1}},"required":["right"]}},
+              "additionalProperties":false}}}"""
+        ).jsonObject)
+        var data by mutableStateOf(Json.parseToJsonElement("""{"entries":{}}"""))
+        var validity: CombinedValidityStatus? = null
+        var writes = 0
+        setContent {
+            JsonForms(data = data, schema = schema,
+                uischema = ControlElement("#/properties/entries"),
+                renderers = if (cupertino) cupertinoRenderers else materialRenderers,
+                onValidityChange = { validity = it.status },
+                onChange = { data = it.data; writes++ })
+        }
+        onAllNodes(hasSetTextAction() and hasText("")).onFirst()
+            .performTextReplacement("sensor_pair")
+        onNodeWithContentDescription("Add button").performClick()
+        waitForIdle()
+        assertEquals(Json.parseToJsonElement(
+            """{"entries":{"sensor_pair":{"left":"L","right":1}}}"""), data)
+        assertEquals(CombinedValidityStatus.Valid, validity)
+        assertEquals(1, writes)
+        onAllNodes(hasSetTextAction() and hasText("L")).onFirst().assertExists()
+        onAllNodes(hasSetTextAction() and hasText("1")).onFirst().assertExists()
+    }
 
     private fun nestedDynamic(cupertino: Boolean, key: String) = runComposeUiTest {
         val schema = JsonSchema(Json.parseToJsonElement(

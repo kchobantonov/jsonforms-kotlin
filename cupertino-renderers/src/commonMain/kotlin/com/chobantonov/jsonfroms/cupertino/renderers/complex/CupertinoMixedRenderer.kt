@@ -9,6 +9,9 @@ import com.chobantonov.jsonfroms.core.store.JsonFormsI18nState
 
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -18,13 +21,17 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.chobantonov.jsonfroms.compose.*
 import com.chobantonov.jsonfroms.core.actions.UpdateAction
 import com.chobantonov.jsonfroms.core.confirmation.ConfirmationOperation
@@ -382,11 +389,43 @@ private fun CupertinoMixedTree(
                 CupertinoText(value, modifier = modifier, color = color, maxLines = maxLines,
                     overflow = TextOverflow.Ellipsis)
             },
-            input = { value, onChange, modifier, enabled, placeholder ->
-                Box(modifier) {
-                    CupertinoTextField(value = value, onValueChange = onChange,
-                        modifier = Modifier.fillMaxWidth(), enabled = enabled, singleLine = true,
-                        placeholder = placeholder?.let { { CupertinoText(it) } })
+            input = { value, onChange, modifier, enabled, placeholder, leadingIcon, trailingIcon ->
+                if (leadingIcon != null) {
+                    val interactionSource = remember { MutableInteractionSource() }
+                    val focused by interactionSource.collectIsFocusedAsState()
+                    Box(modifier) {
+                        Row(
+                            Modifier.fillMaxWidth().heightIn(min = 40.dp)
+                                .border(if (focused) 2.dp else 1.dp,
+                                    if (focused) colors.accent else colors.controlBorder,
+                                    RoundedCornerShape(6.dp))
+                                .testTag("mixed-tree-search-outline")
+                                .padding(horizontal = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            leadingIcon()
+                            BasicTextField(value = value, onValueChange = onChange,
+                                modifier = Modifier.weight(1f), enabled = enabled, singleLine = true,
+                                textStyle = TextStyle(color = colors.label, fontSize = 16.sp),
+                                cursorBrush = SolidColor(colors.accent),
+                                interactionSource = interactionSource,
+                                decorationBox = { inner ->
+                                    Box {
+                                        if (value.isEmpty()) placeholder?.let { CupertinoText(it, color = colors.secondaryLabel) }
+                                        inner()
+                                    }
+                                })
+                            trailingIcon?.invoke()
+                        }
+                    }
+                } else {
+                    Box(modifier) {
+                        CupertinoTextField(value = value, onValueChange = onChange,
+                            modifier = Modifier.fillMaxWidth(), enabled = enabled, singleLine = true,
+                            placeholder = placeholder?.let { { CupertinoText(it) } },
+                            trailingIcon = trailingIcon)
+                    }
                 }
             },
             action = { icon, label, tint, onClick ->

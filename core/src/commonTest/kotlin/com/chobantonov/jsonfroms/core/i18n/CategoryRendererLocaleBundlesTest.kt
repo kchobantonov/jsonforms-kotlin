@@ -19,4 +19,18 @@ class CategoryRendererLocaleBundlesTest {
         })
         assertEquals("Host category errors", translateCategoryValidationIndicator(override, 3))
     }
+
+    @Test fun stepperNavigationUsesLocaleAndExistingHostKeys() {
+        val bulgarian = JsonFormsI18nState(locale = "bg-BG")
+        assertEquals("Предишна", translateCategoryNavigation(bulgarian, previous = true))
+        assertEquals("Следваща", translateCategoryNavigation(bulgarian, previous = false))
+        assertEquals("Next", translateCategoryNavigation(JsonFormsI18nState(locale = "en"), previous = false))
+        val override = bulgarian.copy(translate = { key, fallback, values ->
+            assertEquals("Next", key)
+            assertEquals("Следваща", fallback)
+            assertEquals(emptyMap(), values)
+            "Продължи"
+        })
+        assertEquals("Продължи", translateCategoryNavigation(override, previous = false))
+    }
 }

@@ -225,7 +225,8 @@ private fun MaterialAdditionalProperty(
     var renamedValue by remember(controlProps.path, propertyName) { mutableStateOf(propertyName) }
     var renameError by remember(controlProps.path, propertyName) { mutableStateOf<String?>(null) }
     var pendingRemoval by remember(controlProps.path, propertyName) { mutableStateOf<PendingPropertyRemoval?>(null) }
-    val setRenamePending = rememberPendingEditOwner("additional-rename:${controlProps.path}:$propertyName")
+    val setRenamePending = rememberPendingEditOwner("additional-rename:${controlProps.path}:$propertyName",
+        composePaths(controlProps.path, propertyName))
     LaunchedEffect(renaming) { setRenamePending(renaming) }
     LaunchedEffect(interactive, data) {
         if (!interactive || renaming) {

@@ -1,0 +1,20 @@
+{
+  "path": [
+    "core/src",
+    "compose/src",
+    "material-renderers/src",
+    "cupertino-renderers/src",
+    "extended-renderers/src",
+    "examples/src",
+    "examples-compose/src",
+    "examples-compose-android/src",
+    "webcomponent/src"
+  ],
+  "format": ["kotlin"],
+  "ignore": ["**/*Test/**", "**/build/**"],
+  "minTokens": 100,
+  "minLines": 10,
+  "reporters": ["console", "json"],
+  "output": "build/reports/jscpd",
+  "failOnEmpty": true
+}

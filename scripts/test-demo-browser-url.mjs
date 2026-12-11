@@ -841,7 +841,7 @@ for (const scenario of [
       await devtools.click('View source');
       const catalog = JSON.parse(await readFile(join(root, 'examples/spec/catalog.json'), 'utf8'));
       await until(() => devtools.evaluate('window.__openedSource'),
-        value => value === `https://github.com/kchobantonov/jsonforms-extended-spec/tree/${catalog.commit}/examples/additional-errors`,
+        value => value === `https://github.com/kchobantonov/jsonforms-extended-spec/tree/v${catalog.version}/examples/additional-errors`,
         'pinned source navigation', 10_000);
     }
     if (scenario.name.startsWith('direct Data pane')) {

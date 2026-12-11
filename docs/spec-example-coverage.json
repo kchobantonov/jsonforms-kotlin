@@ -8,13 +8,13 @@
       "id": "additional-errors",
       "title": "Additional errors: server and editor",
       "fixture": "imported-partial",
-      "reason": "Portable server-owned profile is UI-tested on JVM with Material/Cupertino: submit, per-value clearing, clear action, and English/Bulgarian messages. Monaco editor publication is excluded; Android/iOS/JS/Wasm interactions remain unverified"
+      "reason": "Portable server-owned profile is UI-tested on JVM, JS browser and Wasm browser with Material/Cupertino: submit, per-value clearing, clear action, and English/Bulgarian messages. Four focused cases pass on each browser target. Monaco editor publication is excluded; Android/iOS and direct screen-reader interactions remain unverified"
     },
     {
       "id": "additional-items-pagination",
       "title": "Additional items pagination: shipping",
-      "fixture": "imported-unverified",
-      "reason": "Imported JSON is not renderer conformance evidence"
+      "fixture": "imported-partial",
+      "reason": "Eight mounted Material/Cupertino fixture cases pass on JVM, iOS simulator, JS browser and Wasm browser. They verify local pagination over 12 tail items despite a disabled global default, absolute item indices and a page-three edit, plus the separate unpaginated category. Adding a tail item opens its page; deleting the final three items clamps to page two without shifting the fixed shipment reference. Host replacement removes the current page and restoration stays on page one without a form write. Physical-device accessibility remains unverified."
     },
     {
       "id": "additional-properties",
@@ -43,8 +43,8 @@
     {
       "id": "array-detail-modes",
       "title": "Array detail modes: generated and registered",
-      "fixture": "imported-unverified",
-      "reason": "Imported JSON is not renderer conformance evidence"
+      "fixture": "imported-partial",
+      "reason": "Four mounted Material/Cupertino cases on JVM, iOS simulator, JS browser and Wasm browser exercise each authored array Control from the imported fixture: DEFAULT presentation, GENERATE bypass, REGISTERED lookup, excluded-match fallback, GENERATED registry-first behavior, and inline item-relative editing. The controls were mounted individually; full-page interaction and physical-device accessibility remain unverified."
     },
     {
       "id": "boolean-controls",
@@ -55,8 +55,8 @@
     {
       "id": "button-actions",
       "title": "Button actions",
-      "fixture": "imported-unverified",
-      "reason": "Imported JSON is not renderer conformance evidence"
+      "fixture": "imported-partial",
+      "reason": "Six mounted Material/Cupertino cases on JVM, iOS simulator, JS browser and Wasm browser cover host action names, locale parameters and form-data snapshots, an explicitly disabled button, the empty-action event, host-approved script dispatch, action-over-script precedence, and slow-action pending state. The host executes script text through its own handler; direct JavaScript evaluation and physical-device accessibility remain unverified."
     },
     {
       "id": "categorization",
@@ -79,8 +79,8 @@
     {
       "id": "collection-pagination",
       "title": "Collection pagination: recruitment",
-      "fixture": "imported-unverified",
-      "reason": "Imported JSON is not renderer conformance evidence"
+      "fixture": "imported-partial",
+      "reason": "Six mounted Material/Cupertino cases on JVM, iOS simulator, JS browser and Wasm browser cover three five-row pages over twelve applicants, a ten-row page-size option, an edit at absolute row 11, confirmed deletion of the last two rows and clamping from page three to page two without paging writes. Physical-device interaction, sorting and accessibility remain unverified."
     },
     {
       "id": "color-control",
@@ -139,8 +139,8 @@
     {
       "id": "file-control",
       "title": "File control",
-      "fixture": "imported-unverified",
-      "reason": "Imported JSON is not renderer conformance evidence"
+      "fixture": "imported-partial",
+      "reason": "Six mounted Material/Cupertino cases on JVM, iOS simulator, JS browser and Wasm browser exercise the pinned form with a simulated host picker: restricted and validation-only multi-file arrays (including maxItems feedback), scalar binary-URL and base64 encodings, and an authored table file cell replacing one row while preserving another. Real operating-system picker, size-bound edge cases and physical-device accessibility remain unverified."
     },
     {
       "id": "group-layout",
@@ -163,14 +163,14 @@
     {
       "id": "json-editor",
       "title": "JSON editor: any JSON type",
-      "fixture": "imported-unverified",
-      "reason": "Imported JSON is not renderer conformance evidence"
+      "fixture": "imported-partial",
+      "reason": "Eight mounted Material/Cupertino cases pass on JVM, iOS simulator, JS browser and Wasm browser. The authored empty schema offers all seven JSON type choices: selecting each type in turn commits its correct JSON default exactly once. The original pair also selects Array and accepts host-applied Object and Boolean data while the Schema editor remains `{}`. Nested object and heterogeneous-array edits preserve numeric, Boolean and null siblings and their original paths. Deeper mixed-value editing, data-editor pointer interaction and physical-device accessibility remain unverified."
     },
     {
       "id": "json-inference",
       "title": "JSON inference: paste data without a schema",
-      "fixture": "imported-unverified",
-      "reason": "Imported JSON is not renderer conformance evidence"
+      "fixture": "imported-partial",
+      "reason": "Ten Material/Cupertino cases pass on JVM, iOS simulator, JS browser and Wasm browser. The authored absence of data and schema is preserved; applying an object creates editable inferred fields without filling the authored Schema editor. Host-applied integer, string, Boolean and explicit null values change the rendered control; the string can be edited and clearing Data restores absence. A heterogeneous array opens its second item and edits the original string index while preserving numeric, Boolean and null siblings. Two full demo Data-editor cases apply JSON, edit the inferred form, and verify the authored Schema editor remains blank. Browser pointer interaction and physical-device accessibility remain unverified."
     },
     {
       "id": "kitchen-sink",
@@ -187,8 +187,8 @@
     {
       "id": "layout-sizing",
       "title": "Layout sizing",
-      "fixture": "imported-unverified",
-      "reason": "Imported JSON is not renderer conformance evidence"
+      "fixture": "imported-partial",
+      "reason": "Four mounted Material/Cupertino cases on JVM, iOS simulator, JS browser and Wasm browser measure the pinned 4/8/4 span and 2/2/1 weight rows and exercise the authored hidden-child and conditional-column rules, including one approval-code edit without extra form writes. Wrapping, sizing precedence, nested presentation and physical-device accessibility remain unverified."
     },
     {
       "id": "markup-label",
@@ -199,14 +199,14 @@
     {
       "id": "mixed-control",
       "title": "Mixed control",
-      "fixture": "imported-unverified",
-      "reason": "Imported JSON is not renderer conformance evidence"
+      "fixture": "imported-partial",
+      "reason": "Ten mounted Material/Cupertino cases on JVM, iOS simulator, JS browser and Wasm browser cover imported string-to-Boolean editing, integer-to-number editor intent, absent versus explicit null, explicit repair of an unsupported Boolean, and the authored structured category editing the shared payload. The other authored categories, table cells and physical-device accessibility remain unverified."
     },
     {
       "id": "null-control",
       "title": "Null control",
-      "fixture": "imported-unverified",
-      "reason": "Imported JSON is not renderer conformance evidence"
+      "fixture": "imported-partial",
+      "reason": "Two mounted Material/Cupertino cases use the pinned form on JVM, iOS simulator, JS browser and Wasm browser. They verify the authored null, absent, empty-string and invalid-text imports without an implicit write, explicit repair of the invalid null and required missing property, and the other-empty-values category without changing its values. Full-page keyboard and physical-device accessibility remain unverified."
     },
     {
       "id": "numeric-controls",
@@ -217,8 +217,8 @@
     {
       "id": "object-control",
       "title": "Object control",
-      "fixture": "imported-unverified",
-      "reason": "Imported JSON is not renderer conformance evidence"
+      "fixture": "imported-partial",
+      "reason": "Ten mounted Material/Cupertino cases on JVM, iOS simulator, JS browser and Wasm browser cover generated and explicit object details, registered Address layout, Handover GENERATE override, incomplete-detail fallback, nested Groups, static/dynamic field modes, object validation errors and path-specific edits. Physical-device behavior and direct assistive-technology output remain unverified."
     },
     {
       "id": "password-control",
@@ -241,20 +241,20 @@
     {
       "id": "property-pagination",
       "title": "Property pagination: booking",
-      "fixture": "imported-unverified",
-      "reason": "Imported JSON is not renderer conformance evidence"
+      "fixture": "imported-partial",
+      "reason": "Ten mounted Material/Cupertino fixture cases pass on JVM, iOS simulator, JS browser and Wasm browser. They verify the authored five-item pages across 12 dynamic keys, a page-three edit at its original property, a change to ten items per page, pointer navigation in a scrolling host, and preservation of the booking reference. Adding a thirteenth key opens its page; renaming and deleting on the last page preserve the value and clamp to the previous page when it empties. Host replacement shrinks to one page and restoration stays on page one without a form write. Physical-device interaction remains unverified."
     },
     {
       "id": "recursive-tree",
       "title": "Recursive tree: files and folders",
-      "fixture": "imported-unverified",
-      "reason": "Imported JSON is not renderer conformance evidence"
+      "fixture": "imported-partial",
+      "reason": "Twenty mounted Material/Cupertino cases pass on JVM, iOS simulator, JS browser and Wasm browser. The pinned nested tabs preserve supplied data and add an empty child without generated descendants. The recursiveTree pane navigates selected nodes, uses relative registered detail, preserves sibling edits, and supports read-only navigation. Its child collection shows links while retaining native add/delete; row rename, confirmation, subtree deletion and closest-parent selection pass. Descendant markers respond to indicator/count settings and validation visibility, while host removal/readdition preserves the closest-parent selection. An incomplete recursiveTree option falls back to the nested editor. Physical-device accessibility remains unverified."
     },
     {
       "id": "split-layout",
       "title": "Split layout",
-      "fixture": "imported-unverified",
-      "reason": "Imported JSON is not renderer conformance evidence"
+      "fixture": "imported-partial",
+      "reason": "Ten mounted Material/Cupertino fixture cases pass on JVM, iOS simulator, JS browser and Wasm browser. They cover horizontal and vertical pane geometry, the fixed nonresizable boundary, hidden-pane and three-pane rule changes, keyboard resizing without a form write, and an edit through the resized Queue pane. Physical-device dragging and screen-reader behavior remain unverified."
     },
     {
       "id": "string-controls",
@@ -301,8 +301,8 @@
     {
       "id": "validator-profile",
       "title": "Validator profile (Ajv)",
-      "fixture": "imported-unverified",
-      "reason": "Imported JSON is not renderer conformance evidence"
+      "fixture": "imported-partial",
+      "reason": "Three pinned-fixture cases pass on JVM, iOS simulator, JS browser and Wasm browser. Ordinary minLength, maximum and pattern errors retain their original paths; object-level required and property errorMessage mappings display English/Bulgarian text after a live locale change with no form write. A visible English/Bulgarian notice declares Ajv-specific transforms, computed defaults and validator default assignment unavailable in the Kotlin profile. Other optional validator keywords, full categories, Android interaction and physical-device accessibility remain unverified."
     }
   ]
 }

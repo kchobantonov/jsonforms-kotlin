@@ -35,6 +35,11 @@
       "title": "Table row details: recruitment",
       "reason": "Exclude three AG Grid categories; retain portable dialogs and right/bottom detail panels.",
       "reasonBg": "Изключва три категории AG Grid; запазва преносимите диалози и панелите за подробности отдясно и отдолу."
+    },
+    "validator-profile": {
+      "title": "Validator profile (portable validation)",
+      "reason": "Portable validation and schema-authored messages work. Ajv-specific transforms, computed defaults and validator default assignment are unavailable in this Kotlin profile.",
+      "reasonBg": "Преносимата валидация и съобщенията от схемата работят. Специфичните за Ajv преобразувания, изчислените стойности и задаването на стойности по подразбиране от валидатора не са налични в този Kotlin профил."
     }
   }
 }

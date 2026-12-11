@@ -14,6 +14,7 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performClick
@@ -300,6 +301,40 @@ class ButtonActionUiTest {
 
     @Test fun materialPendingEditBlocksActionSnapshot() = pendingEdit(false)
     @Test fun cupertinoPendingEditBlocksActionSnapshot() = pendingEdit(true)
+    @Test fun materialClearSupersedesPendingDateEdit() = clearPendingDateEdit(false)
+    @Test fun cupertinoClearSupersedesPendingDateEdit() = clearPendingDateEdit(true)
+
+    private fun clearPendingDateEdit(cupertino: Boolean) = runComposeUiTest {
+        val formSchema = JsonSchema(Json.parseToJsonElement("""{
+          "type":"object","properties":{"date":{"type":"string","format":"date"}}
+        }""").jsonObject)
+        var data by mutableStateOf(Json.parseToJsonElement("""{"date":"2025-01-10"}"""))
+        val events = mutableListOf<ExtendedActionEvent>()
+        var changes = 0
+        setContent {
+            JsonForms(data = data, schema = formSchema,
+                uischema = VerticalLayout(elements = listOf(
+                    ControlElement("#/properties/date", options = mapOf("mask" to JsonPrimitive(false))),
+                    button(action = "save"),
+                )),
+                renderers = if (cupertino) cupertinoExtendedRenderers else materialExtendedRenderers,
+                config = mapOf(ExtendedActionEventHandlerConfigKey to ExtendedActionEventHandler {
+                    events += it
+                }),
+                onChange = { data = it.data; changes++ })
+        }
+        val field = onAllNodes(hasSetTextAction()).onFirst()
+        field.performTextReplacement("not-a-date")
+        onNodeWithText("Execute").assertIsNotEnabled()
+        field.performSemanticsAction(SemanticsActions.RequestFocus) { it() }
+        onNodeWithContentDescription("Clear value").performClick()
+        onNodeWithText("Execute").assertIsEnabled().performClick()
+        waitForIdle()
+        assertEquals(Json.parseToJsonElement("{}"), data)
+        assertEquals(1, changes)
+        assertEquals(1, events.size)
+        assertEquals(data, events.single().context.data)
+    }
 
     private fun pendingEdit(cupertino: Boolean) = runComposeUiTest {
         val formSchema = JsonSchema(Json.parseToJsonElement("""{
@@ -321,15 +356,21 @@ class ButtonActionUiTest {
                 onChange = { data = it.data })
         }
         onNodeWithText("Execute").assertIsEnabled()
+        onNodeWithText("Execute").performSemanticsAction(SemanticsActions.RequestFocus) { it() }
         onAllNodes(hasSetTextAction()).onFirst().performTextReplacement("not-a-date")
         onNodeWithText("Execute").assertIsNotEnabled().assert(SemanticsMatcher.expectValue(
             SemanticsProperties.StateDescription,
             "Завърши текущата редакция, преди да изпълниш действието.",
         ))
+        onNodeWithText("Execute").performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
+        onNodeWithText("Execute").performKeyInput { keyDown(Key.Spacebar); keyUp(Key.Spacebar) }
+        waitForIdle()
         assertEquals(0, events.size)
         assertEquals(Json.parseToJsonElement("""{"date":"2025-01-10"}"""), data)
         onAllNodes(hasSetTextAction()).onFirst().performTextReplacement("01/11/2025")
-        onNodeWithText("Execute").assertIsEnabled().performClick()
+        onNodeWithText("Execute").assertIsEnabled()
+        onNodeWithText("Execute").performSemanticsAction(SemanticsActions.RequestFocus) { it() }
+        onNodeWithText("Execute").performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
         waitForIdle()
         assertEquals(1, events.size)
         assertEquals(Json.parseToJsonElement("""{"date":"2025-01-11"}"""),

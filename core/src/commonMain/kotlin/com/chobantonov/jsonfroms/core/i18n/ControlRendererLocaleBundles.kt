@@ -13,6 +13,8 @@ val controlRendererLocaleBundles: Map<String, JsonObject> = mapOf(
         "control.invalidValue" to JsonPrimitive("Невалидна стойност"),
         "input.invalidInteger" to JsonPrimitive("Невалидно цяло число."),
         "input.invalidNumber" to JsonPrimitive("Невалидно число."),
+        "input.emptyIntegerDraft" to JsonPrimitive("Въведете цяло число."),
+        "input.emptyNumberDraft" to JsonPrimitive("Въведете число."),
         "input.outOfRange" to JsonPrimitive("Извън позволения диапазон."),
         "input.invalidStep" to JsonPrimitive("Невалидна числова стъпка."),
         "input.increment" to JsonPrimitive("Увеличи стойността"),

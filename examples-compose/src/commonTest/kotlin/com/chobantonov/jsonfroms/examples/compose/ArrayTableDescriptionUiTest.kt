@@ -102,8 +102,9 @@ class ArrayTableDescriptionUiTest {
         runOnIdle { locale = "bg-BG"; hideMarker = JsonPrimitive(false) }
         waitForIdle()
         onNodeWithText("Items*").assertExists()
+        val localizedAdd = onNodeWithContentDescription("Добави елемент")
         assertEquals("Задължително поле. Add an item.",
-            add.fetchSemanticsNode().config[SemanticsProperties.StateDescription])
+            localizedAdd.fetchSemanticsNode().config[SemanticsProperties.StateDescription])
         runOnIdle { hideMarker = JsonPrimitive("true") }
         waitForIdle()
         onNodeWithText("Items*").assertExists()
@@ -111,7 +112,7 @@ class ArrayTableDescriptionUiTest {
             .performSemanticsAction(SemanticsActions.RequestFocus) { it() }
         waitForIdle()
         onNodeWithText("Add an item.").assertDoesNotExist()
-        assertTrue(add.fetchSemanticsNode().config[SemanticsProperties.Error].isNotBlank())
+        assertTrue(localizedAdd.fetchSemanticsNode().config[SemanticsProperties.Error].isNotBlank())
         assertEquals(0, changes)
     }
 }

@@ -14,6 +14,8 @@ import com.chobantonov.jsonfroms.compose.ComposeJsonFormsCellProps
 import com.chobantonov.jsonfroms.compose.ComposeJsonFormsRendererProps
 import com.chobantonov.jsonfroms.compose.asRendererProps
 import com.chobantonov.jsonfroms.compose.LocalPreserveEmptyValue
+import com.chobantonov.jsonfroms.compose.LocalRetainClearedNumericDraft
+import com.chobantonov.jsonfroms.compose.LocalCommitClearedNumericAsNull
 import com.chobantonov.jsonfroms.compose.rememberPendingEditOwner
 import com.chobantonov.jsonfroms.core.i18n.translateControlLocalError
 import com.chobantonov.jsonfroms.core.i18n.translateControlInvalidValue
@@ -28,6 +30,7 @@ import com.chobantonov.jsonfroms.core.util.resolveRestrict
 import com.chobantonov.jsonfroms.core.util.resolveNumericStep
 import com.chobantonov.jsonfroms.core.util.stepNumericDraft
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.JsonNull
 
 val MaterialNumberControl: ComposeJsonFormsRenderer = ComposeJsonFormsRenderer { props ->
     MaterialNumberControl(props)
@@ -50,10 +53,11 @@ fun MaterialNumberControl(
         rendererName = "MaterialNumberControl",
     )
     val committedValue = bindings.stateProps.data.toMaterialInputString()
+    val controlIdentity = bindings.controlProps.uischema.name
     val invalidStatus = invalidNumericStoredValue(bindings.stateProps.data, bindings.stateProps.dataProvided)
         ?.let { "${translateControlInvalidValue(props.state.jsonforms.i18n)}: $it" }
-    var draftValue by remember(bindings.stateProps.path, props.schema, props.uischema) { mutableStateOf(committedValue) }
-    var lastCommittedValue by remember(bindings.stateProps.path, props.schema, props.uischema) { mutableStateOf(committedValue) }
+    var draftValue by remember(bindings.stateProps.path, props.schema, props.id, controlIdentity) { mutableStateOf(committedValue) }
+    var lastCommittedValue by remember(bindings.stateProps.path, props.schema, props.id, controlIdentity) { mutableStateOf(committedValue) }
     val parsedDraft = parseNumberInput(draftValue, translateControlLocalError(
         props.state.jsonforms.i18n, "input.invalidNumber", "Invalid number."))
     val restrict = resolveRestrict(bindings.controlProps.uischema.options["restrict"], bindings.controlProps.config)
@@ -76,9 +80,15 @@ fun MaterialNumberControl(
     val decrease = stepCandidate(-1)
     val increase = stepCandidate(1)
     val preserveEmptyValue = LocalPreserveEmptyValue.current
-    val setPending = rememberPendingEditOwner("numeric:number:${bindings.stateProps.path}:${props.id}")
+    val retainClearedDraft = LocalRetainClearedNumericDraft.current
+    val commitClearedAsNull = LocalCommitClearedNumericAsNull.current
+    val clearedDraftError = if (retainClearedDraft && draftValue.isEmpty() && lastCommittedValue.isNotEmpty())
+        translateControlLocalError(props.state.jsonforms.i18n, "input.emptyNumberDraft", "Enter a number.")
+    else null
+    val setPending = rememberPendingEditOwner("numeric:number:${bindings.stateProps.path}:${props.id}",
+        bindings.stateProps.path)
 
-    LaunchedEffect(props.schema, props.uischema) { setPending(false) }
+    LaunchedEffect(bindings.stateProps.path, props.schema, props.id, controlIdentity) { setPending(false) }
     LaunchedEffect(bindings.controlProps.enabled, bindings.controlProps.readonly) {
         if (!bindings.controlProps.enabled || bindings.controlProps.readonly) {
             draftValue = committedValue
@@ -99,7 +109,7 @@ fun MaterialNumberControl(
         props = bindings.controlProps,
         value = draftValue,
         keyboardType = KeyboardType.Decimal,
-        localError = parsedDraft.error ?: boundsError ?: stepError,
+        localError = clearedDraftError ?: parsedDraft.error ?: boundsError ?: stepError,
         storedValueStatus = invalidStatus,
         compact = compact,
         inputModifier = if (compact) Modifier.testTag("material-numeric-cell") else Modifier,
@@ -116,10 +126,13 @@ fun MaterialNumberControl(
             draftValue = value
             when {
                 value.isEmpty() -> {
-                    lastCommittedValue = value
-                    setPending(false)
-                    bindings.dispatchProps.handleChange(bindings.stateProps.path,
-                        JsonPrimitive(0.0).takeIf { preserveEmptyValue })
+                    if (retainClearedDraft) setPending(true)
+                    else {
+                        lastCommittedValue = value
+                        setPending(false)
+                        bindings.dispatchProps.handleChange(bindings.stateProps.path,
+                            if (commitClearedAsNull) JsonNull else JsonPrimitive(0.0).takeIf { preserveEmptyValue })
+                    }
                 }
                 else -> {
                     val parsed = parseNumberInput(value)

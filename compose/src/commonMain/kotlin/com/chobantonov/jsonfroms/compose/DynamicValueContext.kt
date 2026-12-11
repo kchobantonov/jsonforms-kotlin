@@ -8,6 +8,10 @@ import kotlinx.serialization.json.JsonElement
 /** Lets controls retain an empty value when their dynamic container owns removal. */
 val LocalPreserveEmptyValue = compositionLocalOf { false }
 
+/** Numeric tuple positions keep an empty edit pending instead of removing or zeroing the item. */
+val LocalRetainClearedNumericDraft = compositionLocalOf { false }
+val LocalCommitClearedNumericAsNull = compositionLocalOf { false }
+
 /**
  * Protects a dynamic field from the core update convention where a `null` result removes a nested value.
  * Removing the field remains the responsibility of its explicit delete action.

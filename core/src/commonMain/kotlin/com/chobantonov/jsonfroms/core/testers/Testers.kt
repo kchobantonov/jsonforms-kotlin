@@ -9,12 +9,9 @@ import com.chobantonov.jsonfroms.core.models.JsonSchemaType
 import com.chobantonov.jsonfroms.core.models.JsonSchemaTypeValue
 import com.chobantonov.jsonfroms.core.models.ScopedUiSchemaElement
 import com.chobantonov.jsonfroms.core.models.UiSchemaElement
-import com.chobantonov.jsonfroms.core.models.asJsonSchemaOrNull
-import com.chobantonov.jsonfroms.core.util.JsonPointer
 import com.chobantonov.jsonfroms.core.util.deriveTypes
 import com.chobantonov.jsonfroms.core.util.doubleValueOrNull
 import com.chobantonov.jsonfroms.core.util.hasType
-import com.chobantonov.jsonfroms.core.util.intValueOrNull
 import com.chobantonov.jsonfroms.core.util.isEnumSchema
 import com.chobantonov.jsonfroms.core.util.isOneOfEnumSchema
 import com.chobantonov.jsonfroms.core.util.resolveSchema
@@ -152,7 +149,8 @@ fun formatIs(expectedFormat: String): Tester =
 val isBooleanControl: Tester = and(uiTypeIs("Control"), or(schemaTypeIs("boolean"), composedScalarTypeIs(JsonSchemaType.Boolean)))
 val isMixedControl: Tester = and(
     uiTypeIs("Control"),
-    schemaMatches { schema -> schema.typeValue is com.chobantonov.jsonfroms.core.models.JsonSchemaTypeValue.Multiple },
+    schemaMatches { schema -> schema.typeValue is com.chobantonov.jsonfroms.core.models.JsonSchemaTypeValue.Multiple ||
+        schema.toJsonObject().isEmpty() },
 )
 val isObjectControl: Tester = and(uiTypeIs("Control"), schemaTypeIs("object"))
 val isAllOfControl: Tester = and(uiTypeIs("Control"), schemaMatches { schema -> schema.containsKey("allOf") })

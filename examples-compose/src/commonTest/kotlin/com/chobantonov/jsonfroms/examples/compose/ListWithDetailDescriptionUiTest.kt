@@ -80,6 +80,9 @@ class ListWithDetailDescriptionUiTest {
                 onChange = { changes++ })
         }
         val add = onNodeWithContentDescription("Add item")
+        onNodeWithContentDescription("Resize list and detail panes").assertExists()
+        onNodeWithText("No data").assertExists()
+        onNodeWithText("No selection").assertExists()
         onNodeWithText("Add an item.").assertExists()
         onNodeWithText("Items*").assertDoesNotExist()
         assertEquals("Required field. Add an item.",
@@ -97,9 +100,16 @@ class ListWithDetailDescriptionUiTest {
         onNodeWithText("Add an item.").assertExists()
         runOnIdle { locale = "bg-BG"; hideMarker = JsonPrimitive(false) }
         waitForIdle()
+        onNodeWithContentDescription("Resize list and detail panes").assertDoesNotExist()
+        onNodeWithContentDescription("Промени размера на списъка и панела с подробности").assertExists()
+        onNodeWithText("No data").assertDoesNotExist()
+        onNodeWithText("No selection").assertDoesNotExist()
+        onNodeWithText("Няма данни").assertExists()
+        onNodeWithText("Няма избран елемент").assertExists()
         onNodeWithText("Items*").assertExists()
+        val localizedAdd = onNodeWithContentDescription("Добави елемент")
         assertEquals("Задължително поле. Add an item.",
-            add.fetchSemanticsNode().config[SemanticsProperties.StateDescription])
+            localizedAdd.fetchSemanticsNode().config[SemanticsProperties.StateDescription])
         runOnIdle { hideMarker = JsonPrimitive("true") }
         waitForIdle()
         onNodeWithText("Items*").assertExists()
@@ -107,7 +117,7 @@ class ListWithDetailDescriptionUiTest {
             .performSemanticsAction(SemanticsActions.RequestFocus) { it() }
         waitForIdle()
         onNodeWithText("Add an item.").assertDoesNotExist()
-        assertTrue(add.fetchSemanticsNode().config[SemanticsProperties.Error].isNotBlank())
+        assertTrue(localizedAdd.fetchSemanticsNode().config[SemanticsProperties.Error].isNotBlank())
         assertEquals(0, changes)
     }
 }

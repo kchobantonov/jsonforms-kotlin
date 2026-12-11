@@ -290,9 +290,11 @@
       "status": "partial",
       "evidence": [
         "core/src/commonMain/kotlin/com/chobantonov/jsonfroms/core/confirmation/ConfirmationPolicy.kt",
-        "core/src/commonMain/kotlin/com/chobantonov/jsonfroms/core/mappers/TupleSchema.kt"
+        "core/src/commonMain/kotlin/com/chobantonov/jsonfroms/core/mappers/TupleSchema.kt",
+        "extended-renderers/src/commonMain/kotlin/com/chobantonov/jsonfroms/extended/renderers/ColorControlRenderer.kt",
+        "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/ColorControlUiTest.kt"
       ],
-      "next": "Audit every config reader and add precedence tests."
+      "next": "Color save-format resolution now ignores wrong-type and unknown local values before considering valid namespaced global configuration; paired Material/Cupertino mounted cases pass on JVM, JS browser and Wasm browser. Audit the remaining config readers and add precedence tests."
     },
     {
       "id": "S1-08",
@@ -327,7 +329,7 @@
         "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/InputDescriptionUiTest.kt",
         "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/RequiredSimpleControlSemanticsUiTest.kt"
       ],
-      "next": "Array action flags use top-level config with explicit local false precedence. Core no longer injects restrict:false when the host omits it. Mounted Material/Cupertino JVM cases distinguish top-level showUnfocusedDescription and hideRequiredAsterisk from opposite namespaced values during a live config change. Audit all remaining readers and verify non-JVM mounted behavior."
+      "next": "Array action flags use top-level config with explicit local false precedence. Core no longer injects restrict:false when the host omits it. Mounted Material/Cupertino cases distinguish top-level showUnfocusedDescription and hideRequiredAsterisk from opposite namespaced values. The expandable array header now reads top-level hideRequiredAsterisk as a strict Boolean, with local false/true precedence verified on JVM and JS browser. Audit remaining readers and verify other targets."
     },
     {
       "id": "S1-10",
@@ -1195,9 +1197,10 @@
       "status": "partial",
       "evidence": [
         "core/src/commonTest/kotlin/com/chobantonov/jsonfroms/core/mappers/ArrayChoiceProfileTest.kt",
-        "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/MultiSelectUiTest.kt"
+        "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/MultiSelectUiTest.kt",
+        "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/ChipsUiTest.kt"
       ],
-      "next": "Multi-select default and local/config precedence pass pure tests; mounted local-false and true pass in both families. Chips and non-JVM interaction remain."
+      "next": "Pure tests cover default and local/config precedence. Mounted multi-select and chips local-false/true precedence passes in both families on JVM and Chrome JS; native interaction remains open."
     },
     {
       "id": "S5.5-02",
@@ -1210,7 +1213,7 @@
         "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/MultiSelectUiTest.kt",
         "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/ChipsUiTest.kt"
       ],
-      "next": "Mounted multi-select and chips tests filter translated display titles after a live locale switch, rather than stored constants; non-JVM interaction remains open."
+      "next": "Mounted multi-select and chips tests filter translated display titles after a live locale switch, rather than stored constants, on JVM and Chrome JS; native interaction remains open."
     },
     {
       "id": "S5.5-03",
@@ -1223,7 +1226,7 @@
         "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/MultiSelectUiTest.kt",
         "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/ChipsUiTest.kt"
       ],
-      "next": "Multi-select and chips no-results, localized Bulgarian empty-state and no free creation pass mounted JVM tests; non-JVM interaction remains open."
+      "next": "Multi-select and chips no-results, localized Bulgarian empty-state and no free creation pass mounted JVM and Chrome JS tests; native interaction remains open."
     },
     {
       "id": "S5.6-01",
@@ -1238,7 +1241,7 @@
         "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/TypedChoiceValueUiTest.kt",
         "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/EnumArrayRestrictionUiTest.kt"
       ],
-      "next": "Three typed core cases and paired mounted radio/checkbox geometry cases pass on JVM/iOS, covering local true/false, absent option, no string alias and ignored plain global vertical. Verify RTL, physical keyboard/accessibility and browser/device rendering."
+      "next": "Typed core and paired mounted radio/checkbox geometry cases cover local true/false, absent option, no string alias and ignored plain global vertical. Live radio option changes also pass on JVM and Chrome JS. Verify RTL, physical keyboard/accessibility and device rendering."
     },
     {
       "id": "S5.6-02",
@@ -1253,7 +1256,7 @@
         "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/TypedChoiceValueUiTest.kt",
         "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/EnumArrayRestrictionUiTest.kt"
       ],
-      "next": "Nested radio default, local false precedence and checkbox local-only behavior pass typed and mounted JVM/iOS tests. Plain config.vertical is intentionally ignored; test dynamic orientation changes and RTL."
+      "next": "Nested radio default, local false precedence and checkbox local-only behavior pass typed and mounted tests. Live global and local radio option changes pass on JVM and Chrome JS; plain config.vertical is intentionally ignored. Verify RTL on browser/device."
     },
     {
       "id": "S5.6-03",
@@ -1270,7 +1273,7 @@
         "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/EnumArrayRestrictionUiTest.kt",
         "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/RadioKeyboardUiTest.kt"
       ],
-      "next": "Paired mounted JVM/iOS cases measure wide horizontal, narrow wrapping and vertical stacking geometry and confirm English/Bulgarian group state descriptions. Compose selectable-group semantics are present for radios and the shared checkbox renderer. Radio keyboard tests cover RTL directional navigation on JVM/iOS. Verify physical screen-reader and keyboard output, checkbox RTL geometry, and whether the JS host exposes an equivalent aria-orientation attribute."
+      "next": "Paired mounted cases measure wide horizontal, narrow wrapping and vertical stacking geometry and confirm English/Bulgarian group state descriptions. Live radio changes update geometry and state description on JVM and Chrome JS without data writes. Radio keyboard tests cover RTL directional navigation on JVM/iOS. Verify physical screen-reader and keyboard output, checkbox RTL geometry, and whether the JS host exposes an equivalent aria-orientation attribute."
     },
     {
       "id": "S6-01",
@@ -1845,9 +1848,10 @@
       "applicability": "portable",
       "status": "partial",
       "evidence": [
-        "extended-renderers/src/commonTest/kotlin/com/chobantonov/jsonfroms/extended/renderers/SplitWrapDiagnosticTest.kt"
+        "extended-renderers/src/commonTest/kotlin/com/chobantonov/jsonfroms/extended/renderers/SplitWrapDiagnosticTest.kt",
+        "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/SplitLayoutFixtureUiTest.kt"
       ],
-      "next": "Both families select horizontal and vertical splitters in mounted JVM tests. Verify target layout direction."
+      "next": "Imported horizontal and vertical splitters render in both families on JVM, iOS simulator, JS browser and Wasm browser. Verify physical-device direction and input."
     },
     {
       "id": "S7.3-02",
@@ -1881,9 +1885,10 @@
       "applicability": "portable",
       "status": "partial",
       "evidence": [
-        "extended-renderers/src/commonTest/kotlin/com/chobantonov/jsonfroms/extended/renderers/SplitWrapDiagnosticTest.kt"
+        "extended-renderers/src/commonTest/kotlin/com/chobantonov/jsonfroms/extended/renderers/SplitWrapDiagnosticTest.kt",
+        "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/SplitLayoutFixtureUiTest.kt"
       ],
-      "next": "Paired mounted JVM tests show user-resized shares survive host width/height changes, external data replacement and later intrinsic content growth without form or UI-schema mutation. Verify pointer drag and target UI."
+      "next": "Paired mounted tests show user-resized shares survive host width/height changes, external data replacement and later intrinsic content growth without form or UI-schema mutation. Four further Material/Cupertino horizontal/vertical cases show a same-name option update retains the user's resized divider position without a form write. The imported fixture's keyboard resize makes no form write on JVM, iOS simulator, JS browser and Wasm browser. Verify physical pointer drag and additional option transitions."
     },
     {
       "id": "S7.3-05",
@@ -1917,9 +1922,10 @@
       "applicability": "portable",
       "status": "partial",
       "evidence": [
-        "extended-renderers/src/commonTest/kotlin/com/chobantonov/jsonfroms/extended/renderers/SplitWrapDiagnosticTest.kt"
+        "extended-renderers/src/commonTest/kotlin/com/chobantonov/jsonfroms/extended/renderers/SplitWrapDiagnosticTest.kt",
+        "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/SplitLayoutFixtureUiTest.kt"
       ],
-      "next": "Default keyboard focus/resize and read-only visual divider without pointer drag or accessible resize action pass paired mounted JVM tests. Verify device/browser semantics."
+      "next": "The imported fixed boundary shows a divider without an accessible resize action on JVM, iOS simulator, JS browser and Wasm browser. Verify physical-device dragging and screen-reader semantics."
     },
     {
       "id": "S7.3-08",
@@ -1929,9 +1935,10 @@
       "applicability": "portable",
       "status": "partial",
       "evidence": [
-        "extended-renderers/src/commonTest/kotlin/com/chobantonov/jsonfroms/extended/renderers/SplitWrapDiagnosticTest.kt"
+        "extended-renderers/src/commonTest/kotlin/com/chobantonov/jsonfroms/extended/renderers/SplitWrapDiagnosticTest.kt",
+        "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/SplitLayoutFixtureUiTest.kt"
       ],
-      "next": "Paired mounted JVM tests show hidden immediate panes leave sizing/separators; nested rule visibility changes intrinsic pane height, while a user-resized divider stays fixed. Verify identity and target UI."
+      "next": "The imported hidden and three-pane categories add or remove dividers with live rule changes on JVM, iOS simulator, JS browser and Wasm browser, without form writes. Verify pane identity through repeated toggles and physical-device input."
     },
     {
       "id": "S7.3-09",
@@ -1942,9 +1949,10 @@
       "applicability": "portable",
       "status": "partial",
       "evidence": [
-        "extended-renderers/src/commonTest/kotlin/com/chobantonov/jsonfroms/extended/renderers/SplitWrapDiagnosticTest.kt"
+        "extended-renderers/src/commonTest/kotlin/com/chobantonov/jsonfroms/extended/renderers/SplitWrapDiagnosticTest.kt",
+        "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/SplitLayoutFixtureUiTest.kt"
       ],
-      "next": "Horizontal and vertical keyboard resizing, focus, and accessible label pass paired mounted JVM tests. Verify touch and native/browser accessibility APIs."
+      "next": "Horizontal and vertical keyboard resizing, focus and accessible label pass paired mounted JVM tests; the imported horizontal divider resizes by keyboard on JVM, iOS simulator, JS browser and Wasm browser. Verify touch and native/browser accessibility APIs."
     },
     {
       "id": "S7.4-01",
@@ -2068,7 +2076,7 @@
         "GroupExpansionTest verifies false default and local false over namespaced true; GroupDataPresenceUiTest mounts true/false options and live bound-value marker in both JVM families; GroupArrayItemContextUiTest mounts a collapsed detail Group in a real array item in both JVM families",
         "GroupRegionsAndAdornmentsUiTest verifies a noncollapsible authored card header shows the body-data indicator only after a bound value appears in both renderer families on JVM, JS browser, Wasm browser and arm64 iOS simulator."
       ],
-      "next": "Array-item Group now has paired JVM UI evidence; verify indicator on other platforms."
+      "next": "The eight-case GroupArrayItemContextUiTest passes on JVM, JS browser and Wasm browser, including paired Material/Cupertino array-item data-presence checks. Verify this array-item interaction on iOS/Android and with direct accessibility services."
     },
     {
       "id": "S8.1-05",
@@ -2084,7 +2092,7 @@
         "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/GroupArrayItemContextUiTest.kt",
         "GroupRegionsAndAdornmentsUiTest verifies the enabled error-count indicator beside a noncollapsible authored card header in both renderer families on JVM, JS browser, Wasm browser and arm64 iOS simulator; the indicator disappears when the body becomes valid."
       ],
-      "next": "Nested array-item Group aggregation has paired JVM UI evidence; verify non-JVM interaction."
+      "next": "The eight-case GroupArrayItemContextUiTest passes on JVM, JS browser and Wasm browser, including paired Material/Cupertino array-item error aggregation. Verify this array-item interaction on iOS/Android and with direct accessibility services."
     },
     {
       "id": "S8.1-06",
@@ -2609,7 +2617,7 @@
         "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/CategorySelectionUiTest.kt",
         "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/CategoryVerticalUiTest.kt"
       ],
-      "next": "Four paired JVM geometry/interaction scenarios verify vertical tabs and steps at 600 and 320 dp; core rejects string/legacy orientation encodings. Check long translations and target accessibility."
+      "next": "Paired Material/Cupertino mounted tests verify that quoted Boolean strings do not enable showNavButtons, invalid local values defer to a valid global Boolean, and local true/false override global settings without form writes. The 58-case category suite passes on JVM and Chrome JS browser. Native interaction and assistive-technology checks remain open."
     },
     {
       "id": "S8.6-03",
@@ -3270,9 +3278,10 @@
       "status": "partial",
       "evidence": [
         "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/ConfirmationUiTest.kt",
-        "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/DestructiveConfirmationFixtureUiTest.kt"
+        "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/DestructiveConfirmationFixtureUiTest.kt",
+        "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/AdditionalPropertyConfirmationPolicyUiTest.kt"
       ],
-      "next": "Test policy overrides, restriction bounds, translated dialogs and non-JVM targets."
+      "next": "Paired mounted tests pass on JVM, JS browser, Wasm browser and iOS simulator for the additionalProperties catalog ID, element/renderer/global precedence, complex fallback for scalar and empty/nonempty containers, cancellation without data change, and translated Bulgarian dialog text. Existing mounted tests cover restriction minima and stale-target invalidation. Broader restriction bounds and physical-device accessibility remain before marking supported."
     },
     {
       "id": "S14.3-03",
@@ -3691,7 +3700,7 @@
         "material-renderers/src/commonMain/kotlin/com/chobantonov/jsonfroms/material/renderers/complex/MaterialEnumArrayRenderer.kt",
         "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/EnumArrayRestrictionUiTest.kt"
       ],
-      "next": "Paired Material/Cupertino JVM tests cover checkbox boundaries, local false and repair; Cupertino still delegates to the Material checkbox renderer. Multi-select and chips are now implemented in both families with shared count guards; focused multi-select repair passes on JVM/iOS. Verify browser/device interaction and remaining batch edits."
+      "next": "Paired Material/Cupertino JVM tests cover checkbox boundaries, local false and repair; Cupertino uses its own enum-array renderer and CupertinoCheckbox. Multi-select and chips are implemented in both families with shared count guards; focused multi-select repair passes on JVM/iOS. Verify browser/device interaction and remaining batch edits."
     },
     {
       "id": "S15.8-04",
@@ -3740,7 +3749,7 @@
         "core/src/commonTest/kotlin/com/chobantonov/jsonfroms/core/mappers/AdditionalPropertiesTest.kt",
         "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/AdditionalPropertiesRestrictionUiTest.kt"
       ],
-      "next": "Material/Cupertino mounted JVM/iOS cases rename a dynamic property with minProperties = maxProperties = 2 while add/delete are disabled, and close pending drafts on read-only or host-data changes. A new paired DISABLE-rule case cancels Rename and Add drafts on rule/host-data change, then permits a fresh rename after re-enable without replaying the stale Add name. Six mounted restriction cases and 38 related object cases pass on JVM and JS browser; six shared tests previously passed on JVM/iOS/JS Node/Wasm browser. Verify Wasm/iOS/Android interaction and other property editor paths."
+      "next": "Material/Cupertino mounted cases cover count-preserving rename, read-only and host-data draft cancellation, and DISABLE-rule cancellation. Core and paired mounted cases now count Unicode code points for propertyNames minLength/maxLength during Add and Rename; the focused core and eight mounted restriction cases pass on JVM, JS browser, Wasm browser and iOS simulator. Verify Android interaction and other property editor paths."
     },
     {
       "id": "S15.8-07",
@@ -3873,6 +3882,23 @@
       "next": "Retain ambiguous-prefix edits as local drafts with position feedback; cover nested authored scopes, rapid updates, explicit defaults, and native platform interactions."
     },
     {
+      "id": "S18.11-06",
+      "sourceLine": 4370,
+      "sourceAnchor": "Absence and emptiness are distinct",
+      "statement": "Clearing an existing tuple string keeps an empty string at the same position; clearing a non-nullable numeric position remains a pending local draft with feedback. A nullable numeric position may commit explicit null. Clearing never splices, shifts, zeroes, or silently null-pads the array.",
+      "strength": "normative",
+      "applicability": "portable",
+      "status": "partial",
+      "evidence": [
+        "material-renderers/src/commonMain/kotlin/com/chobantonov/jsonfroms/material/renderers/complex/MaterialTupleRenderer.kt",
+        "cupertino-renderers/src/commonMain/kotlin/com/chobantonov/jsonfroms/cupertino/renderers/complex/CupertinoTupleRenderer.kt",
+        "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/DurationControlUiTest.kt",
+        "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/TupleUiTest.kt",
+        "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/NumericDraftUiTest.kt"
+      ],
+      "next": "Mounted Material/Cupertino tests cover fixed and typed-tail ordinary, duration, date, time, date-time and password strings, plus non-nullable numeric empty drafts, correction, Bulgarian feedback and host replacement. Field Clear buttons have direct coverage for nullable numeric and formatted strings. Nullable numeric reselect-after-clear also preserves later tuple items. The expanded 137-case tuple class and 62-case numeric class pass on JVM, iOS simulator, JS browser and Wasm browser. Verify physical-device pointer, keyboard and assistive-technology interaction."
+    },
+    {
       "id": "S18.23-01",
       "sourceLine": 7111,
       "sourceAnchor": "An inline `options.detail` layout on a tuple arranges its fixed positions.",
@@ -3976,7 +4002,7 @@
         "extended-renderers/src/commonTest/kotlin/com/chobantonov/jsonfroms/extended/renderers/ExtendedRenderersTest.kt",
         "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/DurationControlUiTest.kt"
       ],
-      "next": "Pure and paired mounted JVM/iOS tests distinguish untouched P000W from explicitly edited zero, which writes P0D. Check clear-on-array-position and browser/device interaction."
+      "next": "Pure and paired mounted JVM/iOS tests distinguish untouched P000W from explicitly edited zero, which writes P0D. Paired mounted Material/Cupertino tests verify that clearing fixed and typed-tail tuple strings writes an empty string without shifting the next position. Verify browser/device interaction and other string formats."
     },
     {
       "id": "S18.18.2-03",
@@ -4457,7 +4483,7 @@
         "material-renderers/src/commonMain/kotlin/com/chobantonov/jsonfroms/material/renderers/complex/MaterialMultiSelectRenderer.kt",
         "cupertino-renderers/src/commonMain/kotlin/com/chobantonov/jsonfroms/cupertino/renderers/complex/CupertinoMultiSelectRenderer.kt"
       ],
-      "next": "Text input and enum/oneOf radio focus has an 18-case Material/Cupertino mounted class passing on JVM and iOS simulator; 16 cases passed in JS before two string-option cases were added. Checkbox, switch and slider have twelve mounted JVM cases, including the single-value button, disabled-then-enabled behavior and strict Boolean parsing. Six mounted JVM cases cover enum, oneOf and searchable choice anchors in both families. Fourteen array-choice mounted JVM cases now cover checkbox arrays, multi-select and finite/free chips: the first eligible checkbox or primary add/token input receives focus once, menus stay closed, local false and quoted true suppress a global request, disabled-then-enabled add does not request late focus, and data/locale/option rerenders do not reclaim focus or write data. Full affected JVM suites pass 18 Compose, 77 Material, six Cupertino and 1,647 examples-compose tests; JS, Wasm and iOS test sources compile. Other controls, hidden remounts, Android and non-JVM interaction remain open."
+      "next": "Text input and enum/oneOf radio focus has an 18-case Material/Cupertino mounted class passing on JVM and iOS simulator; 16 cases passed in JS before two string-option cases were added. Checkbox, switch and slider have twelve paired mounted cases passing on JVM and Chrome JS, including the single-value button, disabled-then-enabled behavior and strict Boolean parsing. Six mounted JVM cases cover enum, oneOf and searchable choice anchors in both families. Fourteen array-choice mounted JVM cases cover checkbox arrays, multi-select and finite/free chips: the first eligible checkbox or primary add/token input receives focus once, menus stay closed, local false and quoted true suppress a global request, disabled-then-enabled add does not request late focus, and data/locale/option rerenders do not reclaim focus or write data. Other controls, hidden remounts, Android and unverified platform interaction remain open."
     },
     {
       "id": "S18.3-02",
@@ -4473,6 +4499,7 @@
         "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/RequiredSimpleControlSemanticsUiTest.kt",
         "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/RequiredChoiceSemanticsUiTest.kt",
         "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/RequiredArrayChoiceSemanticsUiTest.kt",
+        "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/RequiredArrayLayoutConfigUiTest.kt",
         "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/ArrayTableDescriptionUiTest.kt",
         "material-renderers/src/commonMain/kotlin/com/chobantonov/jsonfroms/material/renderers/complex/MaterialArrayControlRenderer.kt",
         "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/ListWithDetailDescriptionUiTest.kt",
@@ -4501,7 +4528,7 @@
         "material-renderers/src/commonMain/kotlin/com/chobantonov/jsonfroms/material/renderers/complex/MaterialMultiSelectRenderer.kt",
         "cupertino-renderers/src/commonMain/kotlin/com/chobantonov/jsonfroms/cupertino/renderers/complex/CupertinoMultiSelectRenderer.kt"
       ],
-      "next": "Two mounted Material/Cupertino text-input cases pass on JVM and iOS simulator. Twelve Boolean/slider, eight radio/select and eight array-choice mounted JVM cases cover both families, live English/Bulgarian required state, hidden/visible markers, local false over global true and quoted-Boolean rejection. Checkbox arrays, multi-select and finite/free chips now retain required semantics on their interactive controls. Full affected JVM suites pass 18 Compose, 77 Material, six Cupertino and 1,625 examples-compose tests; JS, Wasm and iOS test sources compile. Audit remaining controls, accessible help/error associations, Android, native assistive technology and browser interaction."
+      "next": "Mounted text-input, Boolean/slider, radio/select and array-choice cases cover both families, live English/Bulgarian required state, hidden/visible markers, local false over global true and quoted-Boolean rejection. Checkbox arrays, multi-select and finite/free chips retain required semantics on their interactive controls. A paired expandable-array regression now verifies local-then-top-level Boolean precedence for the marker and retains Required field on the Add action while the marker is hidden; it passes on JVM and JS browser. Audit remaining controls, accessible help/error associations, Android, native assistive technology and other target interaction."
     },
     {
       "id": "S18.3-03",
@@ -5005,9 +5032,14 @@
         "extended-renderers/src/commonTest/kotlin/com/chobantonov/jsonfroms/extended/renderers/LinkUiTest.kt",
         "extended-renderers/src/commonTest/kotlin/com/chobantonov/jsonfroms/extended/renderers/ImageViewUiTest.kt",
         "material-renderers/src/commonTest/kotlin/com/chobantonov/jsonfroms/material/renderers/complex/ArrayRendererLocaleBundlesTest.kt",
-        "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/AgGridFallbackUiTest.kt"
+        "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/AgGridFallbackUiTest.kt",
+        "core/src/commonTest/kotlin/com/chobantonov/jsonfroms/core/i18n/ArrayEmptyStateLocaleBundlesTest.kt",
+        "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/ArrayEmptyStateUiTest.kt",
+        "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/ListWithDetailDescriptionUiTest.kt",
+        "core/src/commonTest/kotlin/com/chobantonov/jsonfroms/core/i18n/CategoryRendererLocaleBundlesTest.kt",
+        "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/CategorySelectionUiTest.kt"
       ],
-      "next": "The shared helper plus File, Link, ImageView, profile and native-control tests pass documented locale defaults to translators; audit remaining calls."
+      "next": "The shared helper plus File, Link, ImageView, profile and native-control tests pass documented locale defaults to translators; audit remaining calls. Empty-array/ListWithDetail states, splitter accessible label and stepper navigation now have English/Bulgarian fallback and scoped override evidence on JVM and Chrome; broader renderer and native audits remain open."
     },
     {
       "id": "S9.9-01",
@@ -5042,9 +5074,14 @@
         "material-renderers/src/commonTest/kotlin/com/chobantonov/jsonfroms/material/renderers/complex/ArrayRendererLocaleBundlesTest.kt",
         "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/AgGridFallbackUiTest.kt",
         "core/src/commonTest/kotlin/com/chobantonov/jsonfroms/core/i18n/TupleLocaleBundlesTest.kt",
-        "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/TupleUiTest.kt"
+        "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/TupleUiTest.kt",
+        "core/src/commonTest/kotlin/com/chobantonov/jsonfroms/core/i18n/ArrayEmptyStateLocaleBundlesTest.kt",
+        "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/ArrayEmptyStateUiTest.kt",
+        "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/ListWithDetailDescriptionUiTest.kt",
+        "core/src/commonTest/kotlin/com/chobantonov/jsonfroms/core/i18n/CategoryRendererLocaleBundlesTest.kt",
+        "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/CategorySelectionUiTest.kt"
       ],
-      "next": "Native controls, password/temporal pickers and mixed/group/tuple chrome pass selected bundle precedence tests; tuple defaults and host overrides pass on JVM/iOS simulator. Extend checks to remaining renderer strings."
+      "next": "Native controls, password/temporal pickers and mixed/group/tuple chrome pass selected bundle precedence tests; tuple defaults and host overrides pass on JVM/iOS simulator. Extend checks to remaining renderer strings. Empty-array/ListWithDetail states, splitter accessible label and stepper navigation now have English/Bulgarian fallback and scoped override evidence on JVM and Chrome; broader renderer and native audits remain open."
     },
     {
       "id": "S9.9-02",
@@ -5078,9 +5115,14 @@
         "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/AgGridFallbackUiTest.kt",
         "core/src/commonTest/kotlin/com/chobantonov/jsonfroms/core/i18n/TupleLocaleBundlesTest.kt",
         "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/TupleUiTest.kt",
-        "scripts/test-webcomponent-browser.mjs"
+        "scripts/test-webcomponent-browser.mjs",
+        "core/src/commonTest/kotlin/com/chobantonov/jsonfroms/core/i18n/ArrayEmptyStateLocaleBundlesTest.kt",
+        "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/ArrayEmptyStateUiTest.kt",
+        "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/ListWithDetailDescriptionUiTest.kt",
+        "core/src/commonTest/kotlin/com/chobantonov/jsonfroms/core/i18n/CategoryRendererLocaleBundlesTest.kt",
+        "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/CategorySelectionUiTest.kt"
       ],
-      "next": "Regional fallback passes core/extended/material target tests plus mounted native-control, mixed/group/tuple, password, temporal and Link/ImageView JVM cases; tuple locale cases also pass on iOS simulator. The Web Component normalizes bg_BG to Bulgarian and its mounted Chrome action context reports bg; unsupported de still reports en. Cover remaining bundles and target UI."
+      "next": "Regional fallback passes core/extended/material target tests plus mounted native-control, mixed/group/tuple, password, temporal and Link/ImageView JVM cases; tuple locale cases also pass on iOS simulator. The Web Component normalizes bg_BG to Bulgarian and its mounted Chrome action context reports bg; unsupported de still reports en. Cover remaining bundles and target UI. Empty-array/ListWithDetail states, splitter accessible label and stepper navigation now have English/Bulgarian fallback and scoped override evidence on JVM and Chrome; broader renderer and native audits remain open."
     },
     {
       "id": "S9.9-03",
@@ -5108,9 +5150,14 @@
         "material-renderers/src/commonTest/kotlin/com/chobantonov/jsonfroms/material/renderers/complex/ArrayRendererLocaleBundlesTest.kt",
         "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/AgGridFallbackUiTest.kt",
         "core/src/commonTest/kotlin/com/chobantonov/jsonfroms/core/i18n/TupleLocaleBundlesTest.kt",
-        "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/TupleUiTest.kt"
+        "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/TupleUiTest.kt",
+        "core/src/commonTest/kotlin/com/chobantonov/jsonfroms/core/i18n/ArrayEmptyStateLocaleBundlesTest.kt",
+        "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/ArrayEmptyStateUiTest.kt",
+        "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/ListWithDetailDescriptionUiTest.kt",
+        "core/src/commonTest/kotlin/com/chobantonov/jsonfroms/core/i18n/CategoryRendererLocaleBundlesTest.kt",
+        "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/CategorySelectionUiTest.kt"
       ],
-      "next": "Native controls, mixed/group chrome, extended profiles, Link/ImageView failures and AG Grid fallback show locale defaults on initial JVM mount. Shared tuple complex-position summaries, edit action and dialog controls now use English/Bulgarian defaults without a host translator; paired Material/Cupertino mounted tests cover initial Bulgarian count text and a live host override on JVM, JS browser, Wasm browser and iOS simulator. The 97-case tuple UI class passes on each target, and Android main compiles. Cover remaining renderers, accessibility and Android runtime."
+      "next": "Native controls, mixed/group chrome, extended profiles, Link/ImageView failures and AG Grid fallback show locale defaults on initial JVM mount. Shared tuple complex-position summaries, edit action and dialog controls now use English/Bulgarian defaults without a host translator; paired Material/Cupertino mounted tests cover initial Bulgarian count text and a live host override on JVM, JS browser, Wasm browser and iOS simulator. The 97-case tuple UI class passes on each target, and Android main compiles. Cover remaining renderers, accessibility and Android runtime. Empty-array/ListWithDetail states, splitter accessible label and stepper navigation now have English/Bulgarian fallback and scoped override evidence on JVM and Chrome; broader renderer and native audits remain open."
     },
     {
       "id": "S10-01",
@@ -5334,9 +5381,45 @@
       "evidence": [
         "core/src/commonMain/kotlin/com/chobantonov/jsonfroms/core/validation/TemporalFormatAssertions.kt",
         "core/src/commonTest/kotlin/com/chobantonov/jsonfroms/core/validation/OptimumCodeJsonSchemaValidatorTest.kt",
-        "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/TemporalBoundsUiTest.kt"
+        "core/src/commonMain/kotlin/com/chobantonov/jsonfroms/core/validation/ValidatorProfileDiagnostics.kt",
+        "core/src/commonTest/kotlin/com/chobantonov/jsonfroms/core/validation/ValidatorProfileDiagnosticsTest.kt",
+        "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/TemporalBoundsUiTest.kt",
+        "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/ValidatorProfileFixtureUiTest.kt",
+        "examples/spec-adaptations/catalog.json"
       ],
-      "next": "The four temporal format comparison keywords validate literal and resolvable $data bounds, including hidden fields, on JVM/iOS/JS/Wasm core tests and JVM/iOS mounted tests. Portable comparators include Ajv's iso-time and iso-date-time ordering alongside date/time/date-time, including lexically ordered malformed date and ISO bound strings; ISO formats have portable format assertions but no picker renderer. Invalid pointer syntax, direct-path relative depth, missing format, formats without a registered comparator and non-string literal bounds yield compile-time keyword-path errors even with absent data. Reusable definitions defer relative-depth checking to the applied instance path. General $data keywords, indirect-path depth, custom comparator registration and dynamic-schema recompilation cost remain open."
+      "next": "The four temporal format comparison keywords validate literal and resolvable $data bounds, including hidden fields, on JVM/iOS/JS/Wasm core tests and JVM/iOS mounted tests. Portable comparators include Ajv's iso-time and iso-date-time ordering alongside date/time/date-time, including lexically ordered malformed date and ISO bound strings; ISO formats have portable format assertions but no picker renderer. Invalid pointer syntax, direct-path relative depth, missing format, formats without a registered comparator and non-string literal bounds yield compile-time keyword-path errors even with absent data. Reusable definitions defer relative-depth checking to the applied instance path. Authored general $data references in known assertion keywords now produce schema-path warnings through UiDiagnosticReporter; supported temporal comparison references do not. General $data evaluation, indirect-path depth, custom comparator registration and dynamic-schema recompilation cost remain open."
+    },
+    {
+      "id": "S15.9-03",
+      "sourceLine": 3327,
+      "sourceAnchor": "When `errorMessage` wraps underlying validator errors",
+      "statement": "Schema-authored errorMessage mappings preserve the underlying keyword and instance path, and resolve authored message keys through the live error.errorMessage catalog.",
+      "strength": "normative",
+      "applicability": "portable where applicable",
+      "status": "partial",
+      "evidence": [
+        "core/src/commonMain/kotlin/com/chobantonov/jsonfroms/core/validation/OptimumCodeJsonSchemaValidator.kt",
+        "core/src/commonTest/kotlin/com/chobantonov/jsonfroms/core/validation/SchemaErrorMessageTest.kt",
+        "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/ValidatorProfileFixtureUiTest.kt"
+      ],
+      "next": "Direct keyword, object-level required-property, dependency-trigger, nested property, indexed array-item, schema string and underscore-default messages preserve the original error structures. An inner item message takes priority over an outer property message, and a root property message reaches a child validated inside allOf. The pinned validator-profile fixture displays English/Bulgarian messages through a live locale change with no form write; its three cases pass on JVM, iOS simulator, JS browser and Wasm browser after stale Karma temp cleanup. The full core suite passes on all four targets. Audit other combinator and nested paths, message templates, direct screen-reader interaction and Android runtime."
+    },
+    {
+      "id": "S15.9-04",
+      "sourceLine": 3244,
+      "sourceAnchor": "Default assignment is nonstandard validator behavior",
+      "statement": "Declare unsupported validator default assignment and optional transform/dynamicDefaults capabilities without promising data mutation or JavaScript execution.",
+      "strength": "normative",
+      "applicability": "optional-profile",
+      "status": "partial",
+      "evidence": [
+        "examples/spec-adaptations/catalog.json",
+        "examples/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/ExampleCatalogTest.kt",
+        "core/src/commonMain/kotlin/com/chobantonov/jsonfroms/core/validation/ValidatorProfileDiagnostics.kt",
+        "core/src/commonTest/kotlin/com/chobantonov/jsonfroms/core/validation/ValidatorProfileDiagnosticsTest.kt",
+        "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/ValidatorProfileFixtureUiTest.kt"
+      ],
+      "next": "The imported fixture carries a visible English/Bulgarian capability notice. JsonForms reports each authored transform and dynamicDefaults keyword through UiDiagnosticReporter with an encoded schema path, without mutating data; pure traversal and mounted Material/Cupertino fixture tests cover all seven authored paths. Default assignment remains unavailable. Design a portable normalization/default-assignment profile with rule-isolation and change-notification tests before enabling these capabilities; browser URL and JavaScript providers require separate host gates."
     },
     {
       "id": "S15.9-02",
@@ -5349,9 +5432,10 @@
       "evidence": [
         "core/src/commonTest/kotlin/com/chobantonov/jsonfroms/core/validation/PropertyDependencyTest.kt",
         "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/PropertyDependencyUiTest.kt",
-        "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/ConditionalRuleBoundaryUiTest.kt"
+        "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/ConditionalRuleBoundaryUiTest.kt",
+        "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/ObjectControlFixtureUiTest.kt"
       ],
-      "next": "Dependency presence/whole-object behavior and indexed fallback pass core tests on JVM, iOS, JS and Wasm. The validator adapter now expands grouped dependencies, dependentRequired and schema-valued required errors into one routed error per absent property, including names with punctuation. All 20 Material/Cupertino mounted dependency tests pass on JVM and iOS; the earlier 18 pass on JS and Wasm browsers. The two new multi-dependent UI cases compile for JS/Wasm, but JS browser execution stalled and the Wasm Compose executable exceeded local disk space. Android interaction and broader dependency configurations remain open."
+      "next": "Dependency presence/whole-object behavior and indexed fallback pass core tests on JVM, iOS, JS and Wasm. The validator adapter expands grouped dependencies, dependentRequired and schema-valued required errors into one routed error per absent property, including names with punctuation. An implicit draft-07 nested dependencies fixture now produces the billing error on JVM, iOS simulator, JS browser and Wasm browser; filling an unrelated preference clears only its own minProperties error. Android interaction and broader dependency configurations remain open."
     },
     {
       "id": "S18.6-01",
@@ -5756,7 +5840,8 @@
         "Material enum and const-oneOf selectors now keep their clear slot stable while hiding the inactive clear name, click and focus actions; visible clear supports keyboard focus. The former JVM-only unadorned hover regression is now four common ChoiceClearVisibilityUiTest cases and passes on JVM, iOS simulator, JS browser and Wasm browser. Cupertino nonsearchable clear has an explicit focus target and Enter/Space activation, verified by the shared keyboard clear case on all four targets. The 36 affected choice cases per target and the full 2,349-case examples-compose JVM suite pass without failures or skips.",
         "Twelve AdornmentNativeActionHoverUiTest cases per target cover date, time, date-time, duration, cron and color in Material and Cupertino at a 240 dp host. The clear action is absent in keyboard-unfocused state, appears on hover without moving start/end adornments or native picker actions, remains distinct from those actions, disappears on pointer exit, and clears with one write. All twelve pass on JVM, iOS simulator, JS browser and Wasm browser without failures or skips.",
         "Four AdornmentTextVariantHoverUiTest cases per target cover multiline and string-mask controls in Material and Cupertino at a 240 dp host. They assert the actual multiline/masked editable text, absent keyboard-unfocused clear, stable nonoverlapping adornments during hover and pointer exit, and one clear write while the adornments remain. All four pass on JVM, iOS simulator, JS browser and Wasm browser without failures or skips.",
-        "The Web Component now selects Material or Cupertino by live renderer-family attribute, preserving data and the host element. The mounted Chrome adornment viewport test passes both families against development and production bundles at 240 px: the long tooltip surface stays within horizontal viewport bounds, document scrollWidth remains at or below 240 px and unchanged on hover, and no data write occurs. The Cupertino case also visually round-trips to Material and back without a write. Registration, mounted host-action browser tests and both webpack builds pass."
+        "The Web Component now selects Material or Cupertino by live renderer-family attribute, preserving data and the host element. The mounted Chrome adornment viewport test passes both families against development and production bundles at 240 px: the long tooltip surface stays within horizontal viewport bounds, document scrollWidth remains at or below 240 px and unchanged on hover, and no data write occurs. The Cupertino case also visually round-trips to Material and back without a write. Registration, mounted host-action browser tests and both webpack builds pass.",
+        "The separate Material boolean-toggle renderer now reports adornment.unsupported, matching the Cupertino toggle and ordinary boolean control. Two paired mounted toggle cases extend UnsupportedAdornmentsUiTest and pass on JVM and Chrome JS browser; the suite has 48 cases on each target with zero failures or skips and no form writes."
       ],
       "next": "Verify tooltip viewport-width behavior in other hosts, physical-device accessibility, and narrow native-device layouts."
     },
@@ -5777,7 +5862,7 @@
         "material-renderers/src/commonMain/kotlin/com/chobantonov/jsonfroms/material/renderers/controls/MaterialOneOfEnumControl.kt",
         "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/ChoiceClearableOptionUiTest.kt"
       ],
-      "next": "Material/Cupertino mounted Button tests prove that an unresolved date draft blocks dispatch with Bulgarian feedback and a corrected edit reaches the handler with current data on JVM/iOS. Material searchable enum/oneOf queries now report Pending until explicit selection or dismissal; focused mounted JVM/iOS cases pass. The Button guards at click and coroutine start. A generic flush mechanism for committable debounced edits, keyboard activation and other data-consuming actions remain open."
+      "next": "Material/Cupertino mounted Button tests prove that an unresolved date draft blocks dispatch with Bulgarian feedback and a corrected edit reaches the handler with current data. Paired keyboard and Clear tests on JVM, Chrome JS and Wasm browser verify Enter/Space cannot dispatch while pending, Enter sends corrected data, and Clear supersedes the invalid draft before the action reads the cleared value. Material searchable enum/oneOf queries report Pending until explicit selection or dismissal. The Button guards at click and coroutine start. A generic flush mechanism for future committable debounced edits, native keyboard behavior and other data-consuming actions remain open."
     },
     {
       "id": "S18.4-02",
@@ -5790,9 +5875,10 @@
       "evidence": [
         "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/NumericDraftUiTest.kt",
         "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/ArrayCompositeCellDialogUiTest.kt",
-        "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/ChoiceClearableOptionUiTest.kt"
+        "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/ChoiceClearableOptionUiTest.kt",
+        "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/ColorControlUiTest.kt"
       ],
-      "next": "Numeric draft, composite-cell session and Material searchable choice tests cover selected host replacements: a choice host update discards its pending search and menu without a data write. Audit every editor with queued work and path-stable array-index shifts; direct delayed-write host-echo evidence is missing."
+      "next": "Numeric draft, composite-cell session and Material searchable choice tests cover selected host replacements. Paired color, duration and cron tuple cases move a different item into the same path while a picker holds a draft, then verify popup cancellation without a write; duration and cron pass on JVM and Chrome JS, color on JVM, JS browser and Wasm browser. Paired Material/Cupertino integer and number cases preserve an invalid draft through a same-name option update and cancel it when the authored control name changes. Audit every editor with queued work and path-stable array-index shifts; direct delayed-write host-echo evidence is still missing."
     },
     {
       "id": "S18.5-01",
@@ -5921,12 +6007,13 @@
         "extended-renderers/src/commonMain/kotlin/com/chobantonov/jsonfroms/extended/renderers/NullControlRenderer.kt",
         "extended-renderers/src/commonMain/kotlin/com/chobantonov/jsonfroms/extended/renderers/FileControlRenderer.kt",
         "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/ExtendedInvalidScalarUiTest.kt",
+        "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/PickerInvalidValueUiTest.kt",
         "extended-renderers/src/commonTest/kotlin/com/chobantonov/jsonfroms/extended/renderers/NullControlUiTest.kt",
         "extended-renderers/src/commonTest/kotlin/com/chobantonov/jsonfroms/extended/renderers/FileArrayControlUiTest.kt",
         "extended-renderers/src/commonTest/kotlin/com/chobantonov/jsonfroms/extended/renderers/FileScalarPickerUiTest.kt",
         "extended-renderers/src/commonTest/kotlin/com/chobantonov/jsonfroms/extended/renderers/FileCellUiTest.kt"
       ],
-      "next": "Mounted Material/Cupertino Boolean, text, numeric, password/OTP, date/time/date-time, mixed string-or-enum, slider, color, duration, cron, null and file-control JVM cases show imported invalid JSON under English/Bulgarian markers, with no write until explicit correction. Invalid slider values are marked in accessible error semantics while the thumb remains provisional. Color picker-only and file picker/cell presentations also expose the value. Cases distinguish missing from null. Audit remaining controls, cells and non-JVM interaction."
+      "next": "Mounted Material/Cupertino Boolean, text, numeric, password/OTP, date/time/date-time, mixed string-or-enum, slider, color, duration, cron, null and file-control JVM cases show imported invalid JSON under English/Bulgarian markers, with no write until explicit correction. Invalid slider values are marked in accessible error semantics while the thumb remains provisional. Color picker-only and file picker/cell presentations also expose the value. Cases distinguish missing from null. Six mounted cases on JVM, JS browser, Wasm browser and iOS simulator show that externally replacing one imported nonstring value with another closes the color, duration or cron picker without a form write; internal color Clear remains available inside the open picker. Audit remaining controls, cells and physical-device interaction."
     },
     {
       "id": "S18.25-01",
@@ -6041,7 +6128,7 @@
         "extended-renderers/src/commonMain/kotlin/com/chobantonov/jsonfroms/extended/renderers/ColorControlRenderer.kt",
         "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/ColorControlUiTest.kt"
       ],
-      "next": "Schema constraint, invalid-import state, local pending draft and HSL normalization pass on JVM/iOS/JS browser/Wasm browser. Verify all documented direct-text notations, focus/IME and Android behavior."
+      "next": "Schema constraint, invalid-import state, local pending draft and HSL normalization pass on JVM/iOS/JS browser/Wasm browser. Four paired Material/Cupertino cases prove that wrong-type or unknown local colorSaveFormat falls back to a valid namespaced global RGB format; the edited value stores RGB on JVM, JS browser and Wasm browser. Verify all documented direct-text notations, focus/IME, iOS precedence and Android behavior."
     },
     {
       "id": "S18.4-03",
@@ -6053,10 +6140,16 @@
       "status": "partial",
       "evidence": [
         "extended-renderers/src/commonMain/kotlin/com/chobantonov/jsonfroms/extended/renderers/ButtonRenderer.kt",
+        "extended-renderers/src/commonMain/kotlin/com/chobantonov/jsonfroms/extended/renderers/DurationControlRenderer.kt",
+        "extended-renderers/src/commonMain/kotlin/com/chobantonov/jsonfroms/extended/renderers/CronControlRenderer.kt",
+        "extended-renderers/src/commonMain/kotlin/com/chobantonov/jsonfroms/extended/renderers/ColorControlRenderer.kt",
+        "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/DurationControlUiTest.kt",
+        "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/CronControlUiTest.kt",
+        "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/ColorControlUiTest.kt",
         "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/NumericDraftUiTest.kt",
         "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/ArrayCompositeCellDialogUiTest.kt"
       ],
-      "next": "The extended Button rejects pending edits before its asynchronous dispatch and reads controller state at execution; numeric and dialog tests cover selected cancellation paths. Delayed edit commits across all renderer families and restriction changes need a mutation-path audit."
+      "next": "The extended Button rejects pending edits before its asynchronous dispatch and reads controller state at execution. Duration, cron and color picker callbacks recheck open, enabled and readonly state before publishing; paired Material/Cupertino JVM and JS browser tests cover host replacement and DISABLE-rule cancellation. Duration and cron now also have paired host-readonly transition tests on JVM and Chrome JS: staged picker edits are discarded without a write. Their popup state resets when an authored control name changes at the same path, while a same-name option update retains the open picker; color drops an incomplete text draft on named rebind and duration preserves it on an option update. Color direct text and clear callbacks recheck editability. Numeric and dialog tests cover selected cancellation paths. Duration, cron and color tuple tests cover array-index target shifts. Restriction changes and remaining delayed commits across renderer families still need a mutation-path audit."
     },
     {
       "id": "S18.17-selection-confirmation-01",
@@ -6319,7 +6412,7 @@
       "evidence": [
         "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/NumericDraftUiTest.kt"
       ],
-      "next": "Audit every control and cell for host echo and validation rerender identity, including IME and picker interaction on devices."
+      "next": "Paired Material/Cupertino integer and number tests show that a same-name option update preserves an invalid pending draft, then correction commits once; changing the authored name resets the draft without a write. Audit other controls and cells for host echo and validation rerender identity, including focus, caret, IME and picker interaction on devices."
     },
     {
       "id": "S18.17-row-cell-identity-02",
@@ -6414,7 +6507,7 @@
         "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/ListDetailSplitterUiTest.kt",
         "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/ListDetailIdentityUiTest.kt"
       ],
-      "next": "Add pending-edit and validation assertions through resize, selection and external replacement across targets."
+      "next": "Paired Material/Cupertino mounted tests preserve a pending integer detail draft and pending validity through divider resize and an unrelated host row replacement, without a data write. A further pair replaces the selected row at the same index with the same integer value: the stale draft and pending validity clear, then the next edit writes only to the replacement row. Paired validation cases retain the selected row's error indicator, invalid form status and data through resizing. External reordering of two rows with equal integer values follows the selected object to its new path, clears the obsolete local draft and writes the next edit only to that object. The 19-case ListDetailSplitterUiTest passes on JVM and JS browser. Verify native iOS/Android interaction and pending-draft policy during reorder."
     },
     {
       "id": "S18.21-list-row-actions-03",
@@ -6473,7 +6566,7 @@
         "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/ListDetailPaginationUiTest.kt",
         "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/AdditionalPropertiesPaginationUiTest.kt"
       ],
-      "next": "Paired JVM Material/Cupertino pagination cases show host replacement cancels an additional-property rename draft, restores page navigation and clears a paged list-with-detail selection rather than redirecting it. Moving a selected list item across a page boundary, then editing its detail, updates its new index; confirming deletion of an earlier paged item shifts the selected detail to its new index. Add sort/filter identity and non-JVM pending-draft tests."
+      "next": "Paired Material/Cupertino pagination cases show host replacement cancels an additional-property rename draft, restores page navigation and clears a paged list-with-detail selection rather than redirecting it. Moving a selected list item across a page boundary, then editing its detail, updates its new index; confirming deletion of an earlier paged item shifts the selected detail to its new index. A paired 18-case ListDetailPaginationUiTest on JVM and JS browser now keeps an invalid selected detail draft and Pending validity while navigating away from its list page, then writes the corrected value only to its original row. Add sort/filter identity and iOS/Android pending-draft interaction."
     },
     {
       "id": "S18.22-pagination-controls-03",
@@ -6613,6 +6706,7 @@
         "core and examples commonMain Gradle dependencies exclude Compose and component libraries; the shared OTP editor accepts a family text slot, and Material/Cupertino adapters supply their own text components",
         "The mounted OtpPasswordUiTest suite passes on JVM, JS browser, Wasm browser and iOS simulator after the OTP text split",
         "Shared MixedTreeEditor now accepts family text, input and action slots; Material and Cupertino adapters supply those components. The 14 focused mixed-tree tests, including the paired MixedTreeFamilyUiTest search, clear and rename cases, pass on JVM, JS browser, Wasm browser and iOS simulator with zero failures or skips.",
+        "Mixed-tree search and Clear actions now occupy the native leading/trailing input slots. The paired mounted MixedTreeFamilyUiTest checks that both icons remain inside the Material and Cupertino field bounds while search, clear and rename preserve data; both cases pass on JVM, JS browser, Wasm browser and iOS simulator.",
         "Shared UnknownRenderer delegates unavailable text to a renderer-family hook; Material supplies Text and Cupertino supplies CupertinoText. Shared Compose source and its commonMain dependencies no longer use Material3. Nine focused fallback, locale, cell and scope tests pass on JVM, JS browser, Wasm browser and iOS simulator with zero failures or skips. Two mounted UnknownRendererFamilyUiTest cases per target cover the registered family hook and a custom registry without it, including live English/Bulgarian fallback updates. Four mounted light/dark screenshot cases per target find the Material onSurface or Cupertino label foreground pixels in the actual unavailable-renderer path without a data write; the six-case theme/family suite passes on JVM, JS browser, Wasm browser and iOS simulator."
       ],
       "next": "Check physical-device appearance, other shared component boundaries and the final full build gate before claiming complete adapter isolation."
@@ -6937,10 +7031,11 @@
       "evidence": [
         "examples-compose/src/commonMain/kotlin/com/chobantonov/jsonfroms/examples/compose/ExamplesComposeApp.kt",
         "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/DemoSettingsConformanceUiTest.kt",
+        "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/DemoThemeDirectionUiTest.kt",
         "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/DemoPreferencesTest.kt",
         "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/DemoPaneValidationUiTest.kt"
       ],
-      "next": "The Settings overlay exposes theme, direction, English/Bulgarian locale, validation, layout and common behavior controls. Paired Material/Cupertino-style mounted JVM tests verify Read-Only changes field editability without changing data; pure tests cover preference defaults and config overlays, and paired form tests cover error-filter and additional-property overrides. Verify browser/native settings interactions and all controls end to end."
+      "next": "The Settings overlay exposes theme, direction, English/Bulgarian locale, validation, layout and common behavior controls. Cupertino settings use native surface, headings, hints, dividers, validation choices, theme-mode buttons, keyword field, switches, picker menus and close button; the shared focused tooltip uses Cupertino colors. A mounted regression changes the light iOS theme and checks durable preference storage; paired tests change validation mode and keyword filters, then verify both across a panel reopen without changing form data. A mounted Cupertino close test verifies focus returns to Open settings. Paired mounted JVM tests verify Read-Only changes field editability without changing data; pure tests cover preference defaults and config overlays, and paired form tests cover error-filter and additional-property overrides. Verify remaining browser/native settings interactions, physical-device behavior and all controls end to end."
     },
     {
       "id": "S30.2-06",
@@ -6992,7 +7087,7 @@
         "examples-compose/src/commonTest/kotlin/com/chobantonov/jsonfroms/examples/compose/ArrayRowDetailDialogUiTest.kt",
         "material-renderers/src/commonMain/kotlin/com/chobantonov/jsonfroms/material/renderers/additional/DetailDialogFrame.kt"
       ],
-      "next": "The shared demo toolbar tooltip now opens on focus and dismisses when focus moves; paired mounted JVM tests verify English/Bulgarian icon names and tooltip text. Paired Material/Cupertino row-detail tests verify focus enters the dialog frame and returns to the Edit details trigger on cancel. The Settings overlay keeps Tab within its first and last actions, restores focus on Escape/backdrop dismissal, hides the still-mounted toolbar/workspace from accessibility, and now exposes a localized pane title without an extra card-wide click action; a blank panel tap is absorbed. The Material mounted case passes on JVM/JS/Wasm/iOS, and the Cupertino case passes on JVM. Audit remaining icon actions/dialogs and direct browser/native assistive-technology behavior before marking supported."
+      "next": "The shared demo toolbar tooltip opens on focus and dismisses when focus moves; Cupertino mode now colors it from the family palette. Paired mounted JVM tests verify English/Bulgarian icon names and tooltip text. Paired Material/Cupertino row-detail tests verify focus enters the dialog frame and returns to the Edit details trigger on cancel. The Settings overlay keeps Tab within its first and last actions, restores focus on Escape/backdrop dismissal, hides the still-mounted toolbar/workspace from accessibility, and exposes a localized pane title without an extra card-wide click action; a blank panel tap is absorbed. A mounted Cupertino close-button case verifies focus returns to Open settings on JVM/JS/Wasm/iOS. The Material full focus case passes on those four targets, and the Cupertino full focus case passes on JVM. Audit remaining icon actions/dialogs and direct browser/native assistive-technology behavior before marking supported."
     },
     {
       "id": "S30.3-03",

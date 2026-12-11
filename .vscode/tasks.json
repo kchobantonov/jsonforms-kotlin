@@ -1,0 +1,26 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Kotlin: code health report",
+      "type": "shell",
+      "command": "npm run code:health",
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "Kotlin: duplication check",
+      "type": "shell",
+      "command": "npm run code:duplicates:check",
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "Kotlin: unused-code gate",
+      "type": "shell",
+      "command": "npm run code:health:check",
+      "group": "test",
+      "problemMatcher": []
+    }
+  ]
+}

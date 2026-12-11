@@ -1,6 +1,5 @@
 package com.chobantonov.jsonfroms.core.mappers
 
-import com.chobantonov.jsonfroms.core.generators.Generate
 import com.chobantonov.jsonfroms.core.i18n.defaultErrorTranslator
 import com.chobantonov.jsonfroms.core.i18n.defaultTranslator
 import com.chobantonov.jsonfroms.core.i18n.translateControlEmptyOption
@@ -13,7 +12,6 @@ import com.chobantonov.jsonfroms.core.models.ControlElement
 import com.chobantonov.jsonfroms.core.models.LabelElement
 import com.chobantonov.jsonfroms.core.models.UiSchemaElement
 import com.chobantonov.jsonfroms.core.models.asJsonSchemaOrNull
-import com.chobantonov.jsonfroms.core.store.ErrorTranslator
 import com.chobantonov.jsonfroms.core.util.convertDateToString
 import com.chobantonov.jsonfroms.core.util.createLabelDescriptionFrom
 import com.chobantonov.jsonfroms.core.util.composeWithUi
@@ -48,7 +46,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
 
 data class EnumOption(
     val label: String,

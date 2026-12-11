@@ -83,7 +83,7 @@ class ExampleCatalogTest {
             examples.first { it.name == "array" }.sourceUrl,
         )
         assertEquals(
-            "https://github.com/kchobantonov/jsonforms-extended-spec/tree/$specExamplesCommit/" +
+            "https://github.com/kchobantonov/jsonforms-extended-spec/tree/v$specExamplesVersion/" +
                 "examples/additional-properties",
             examples.first { it.name == "spec-additional-properties" }.sourceUrl,
         )
@@ -93,7 +93,8 @@ class ExampleCatalogTest {
     fun adaptedSpecExamplesDeclareEnglishAndBulgarianCapabilityNotices() {
         val examples = getBuiltInExamples().associateBy(ExampleDescription::name)
         val adapted = setOf("additional-errors", "destructive-confirmation", "array-controls",
-            "kitchen-sink", "job-application", "file-control", "table-row-details")
+            "kitchen-sink", "job-application", "file-control", "table-row-details",
+            "validator-profile")
         adapted.forEach { id ->
             val notice = examples.getValue("spec-$id").capabilityNotice
             assertEquals(setOf("en", "bg"), notice.keys)

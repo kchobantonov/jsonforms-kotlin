@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "findings": [
+    {
+      "rule": "detekt.style.UnusedParameter",
+      "path": "core/src/commonMain/kotlin/com/chobantonov/jsonfroms/core/util/Errors.kt",
+      "message": "Function parameter `schema` is unused."
+    },
+    {
+      "rule": "detekt.style.UnusedParameter",
+      "path": "examples-compose/src/commonMain/kotlin/com/chobantonov/jsonfroms/examples/compose/ExamplesComposeApp.kt",
+      "message": "Function parameter `compact` is unused."
+    }
+  ]
+}

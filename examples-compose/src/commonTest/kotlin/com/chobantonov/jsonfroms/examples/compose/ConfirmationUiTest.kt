@@ -243,7 +243,7 @@ class ConfirmationUiTest {
                 onChange = { data = it.data },
             )
         }
-        onNodeWithContentDescription("Delete item").performClick()
+        onNodeWithContentDescription("Изтрий елемент").performClick()
         onNodeWithText("Да се изтрие ли стойността?").assertExists()
         onNodeWithText("Стойността ще бъде премахната.").assertExists()
         onNodeWithText("Не").performClick()

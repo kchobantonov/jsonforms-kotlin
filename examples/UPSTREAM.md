@@ -8,9 +8,9 @@ serializable data, schema, UI schema, and config as readable literals. Handwritt
 Kotlin adapters preserve supported actions, translations, and UI schema registries;
 JavaScript callbacks cannot be serialized by the upstream bundle.
 
-The 39 portable spec examples are copied as individual JSON fixture folders in
-[`examples/spec`](spec) from
-[jsonforms-extended-spec commit `7c354f4f`](https://github.com/kchobantonov/jsonforms-extended-spec/tree/7c354f4f03417c37d91080fcbd169561bce66cd6/examples).
+The 47 imported spec examples are copied as individual JSON fixture folders in
+[`examples/spec`](spec) from the pinned
+[`@chobantonov/jsonforms-extended-spec@0.2.0` release](https://github.com/kchobantonov/jsonforms-extended-spec/tree/v0.2.0/examples).
 Fixtures that require AG Grid, Monaco, TemplateLayout, or named Template slots
 are omitted. The file-control fixture keeps its normal table and omits its AG Grid
 category. Those UI integrations have no Compose Multiplatform implementation.
@@ -20,7 +20,7 @@ the Kotlin catalog under `examples/build/generated/spec-examples` from the check
 JSON. Normal Kotlin builds need no sibling checkout or npm package.
 
 Refresh the individual upstream Kotlin files with `node scripts/sync-upstream-examples.mjs`.
-Refresh the spec JSON with `node scripts/sync-spec-examples.mjs`; set
-`JSONFORMS_SPEC_EXAMPLES_DIR` to use another checkout or unpacked package, and set
-`JSONFORMS_SPEC_COMMIT` when the source is not a Git checkout. The spec project's
-npm package layout includes JSON fixtures, but Gradle does not consume npm directly.
+Refresh the spec JSON with `npm ci` and `npm run spec:sync`. The sync script reads
+the locked npm release and checks its version, integrity and registry tarball URL.
+Gradle consumes the checked-in JSON snapshot, including its release version and
+source commit; normal Kotlin builds do not require npm or a sibling checkout.

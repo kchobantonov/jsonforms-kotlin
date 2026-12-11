@@ -46,7 +46,6 @@ import com.chobantonov.jsonfroms.cupertino.renderers.CupertinoCheckbox
 import com.chobantonov.jsonfroms.cupertino.renderers.CupertinoSwitch
 import com.chobantonov.jsonfroms.cupertino.renderers.util.LocalCupertinoColors
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.booleanOrNull
 
 val CupertinoBooleanControl = ComposeJsonFormsRenderer { CupertinoBooleanControl(it, toggle = false) }
 

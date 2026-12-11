@@ -146,7 +146,7 @@ private fun resolvePathSegmentsWithCombinatorFallback(
         return schema
     }
     if ((schema as? JsonObject)?.isEmpty() == true) {
-        return null
+        return schema.takeIf { pathSegments.all { it.isBlank() || it == "#" } }
     }
 
     val directResult = resolvePathSegments(schema, pathSegments, rootSchema, resolutionMap)

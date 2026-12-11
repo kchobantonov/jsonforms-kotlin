@@ -4,7 +4,6 @@ import com.chobantonov.jsonfroms.core.models.AndCondition
 import com.chobantonov.jsonfroms.core.models.ControlElement
 import com.chobantonov.jsonfroms.core.models.GroupElement
 import com.chobantonov.jsonfroms.core.models.JsonSchema
-import com.chobantonov.jsonfroms.core.models.LeafCondition
 import com.chobantonov.jsonfroms.core.models.Rule
 import com.chobantonov.jsonfroms.core.models.RuleEffect
 import com.chobantonov.jsonfroms.core.models.SchemaBasedCondition

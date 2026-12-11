@@ -70,20 +70,132 @@ class OptimumCodeJsonSchemaValidator : JsonSchemaValidator {
 
 private fun List<ErrorObject>.withSchemaErrorMessages(root: JsonObject): List<ErrorObject> = map { error ->
     val keyword = error.keyword ?: return@map error
-    val parent = error.schemaPath?.substringBeforeLast('/') ?: return@map error
-    val schema = JsonPointer.resolve(root, parent) as? JsonObject ?: return@map error
-    val messages = schema["errorMessage"] as? JsonObject ?: return@map error
-    val custom = (messages[keyword] as? JsonPrimitive)?.contentOrNull ?: return@map error
+    val schemaPath = error.schemaPath ?: return@map error
+    val parent = if (keyword == "dependencies" || keyword == "dependentRequired")
+        schemaPath.substringBeforeLast("/$keyword/") else schemaPath.substringBeforeLast('/')
+    val custom = schemaErrorMessage(root, parent, keyword, error.instancePath, error.params) ?: return@map error
     error.copy(message = custom, params = error.params +
         ("i18nKey" to "error.errorMessage.$custom"))
+}
+
+private fun schemaErrorMessage(
+    root: JsonObject,
+    parent: String,
+    keyword: String,
+    instancePath: String,
+    params: Map<String, String>,
+): String? {
+    val schema = JsonPointer.resolve(root, parent) as? JsonObject
+    val authored = schema?.get("errorMessage")
+    if (authored is JsonPrimitive && authored.isString) return authored.content
+    val messages = authored as? JsonObject
+    (messages?.get(keyword) as? JsonPrimitive)?.contentOrNull?.let { return it }
+    if (keyword == "required") {
+        val missing = params["missingProperty"]
+        ((messages?.get("required") as? JsonObject)?.get(missing) as? JsonPrimitive)
+            ?.contentOrNull?.let { return it }
+    }
+    if (keyword == "dependencies" || keyword == "dependentRequired") {
+        val trigger = params["property"]
+        ((messages?.get(keyword) as? JsonObject)?.get(trigger) as? JsonPrimitive)
+            ?.contentOrNull?.let { return it }
+    }
+    (messages?.get("_") as? JsonPrimitive)?.contentOrNull?.let { return it }
+
+    for (child in errorMessageChildren(parent, instancePath).asReversed()) {
+        val owner = JsonPointer.resolve(root, child.ownerPath) as? JsonObject
+        val ownerAuthored = owner?.get("errorMessage")
+        val ownerMessages = ownerAuthored as? JsonObject
+        child.property?.let { property ->
+            ((ownerMessages?.get("properties") as? JsonObject)?.get(property) as? JsonPrimitive)
+                ?.contentOrNull?.let { return it }
+        }
+        child.itemIndex?.let { index ->
+            ((ownerMessages?.get("items") as? JsonArray)?.getOrNull(index) as? JsonPrimitive)
+                ?.contentOrNull?.let { return it }
+        }
+        if (ownerAuthored is JsonPrimitive && ownerAuthored.isString) return ownerAuthored.content
+        (ownerMessages?.get("_") as? JsonPrimitive)?.contentOrNull?.let { return it }
+    }
+    // A property can be validated inside allOf/anyOf rather than under the root's
+    // properties keyword. Its instance path still identifies the root property.
+    val rootAuthored = root["errorMessage"]
+    val rootMessages = rootAuthored as? JsonObject
+    val rootProperty = instancePath.removePrefix("/").substringBefore('/').takeIf { it.isNotEmpty() }
+        ?.let(JsonPointer::decode)
+    rootProperty?.let { property ->
+        ((rootMessages?.get("properties") as? JsonObject)?.get(property) as? JsonPrimitive)
+            ?.contentOrNull?.let { return it }
+    }
+    if (rootAuthored is JsonPrimitive && rootAuthored.isString) return rootAuthored.content
+    (rootMessages?.get("_") as? JsonPrimitive)?.contentOrNull?.let { return it }
+    return null
+}
+
+private data class ErrorMessageChild(
+    val ownerPath: String,
+    val property: String? = null,
+    val itemIndex: Int? = null,
+)
+
+private fun errorMessageChildren(schemaPath: String, instancePath: String): List<ErrorMessageChild> {
+    val schemaTokens = schemaPath.removePrefix("/").split('/').filter { it.isNotEmpty() }
+    val dataTokens = instancePath.removePrefix("/").split('/').filter { it.isNotEmpty() }
+        .map(JsonPointer::decode)
+    val children = mutableListOf<ErrorMessageChild>()
+    var schemaIndex = 0
+    var dataIndex = 0
+    var prefix = ""
+    while (schemaIndex < schemaTokens.size) {
+        val token = JsonPointer.decode(schemaTokens[schemaIndex])
+        val next = schemaTokens.getOrNull(schemaIndex + 1)
+        when {
+            token == "properties" && next != null -> {
+                val property = JsonPointer.decode(next)
+                if (dataTokens.getOrNull(dataIndex) == property) {
+                    children += ErrorMessageChild(prefix, property = property)
+                }
+                dataIndex++
+                prefix += "/${schemaTokens[schemaIndex]}/$next"
+                schemaIndex += 2
+            }
+            token == "items" -> {
+                val index = dataTokens.getOrNull(dataIndex)?.toIntOrNull()
+                if (index != null && index >= 0) children += ErrorMessageChild(prefix, itemIndex = index)
+                dataIndex++
+                prefix += "/${schemaTokens[schemaIndex]}"
+                schemaIndex++
+                if (schemaTokens.getOrNull(schemaIndex)?.toIntOrNull() != null) {
+                    prefix += "/${schemaTokens[schemaIndex++]}"
+                }
+            }
+            token == "prefixItems" && next != null -> {
+                val index = next.toIntOrNull()
+                if (index != null && dataTokens.getOrNull(dataIndex)?.toIntOrNull() == index) {
+                    children += ErrorMessageChild(prefix, itemIndex = index)
+                }
+                dataIndex++
+                prefix += "/${schemaTokens[schemaIndex]}/$next"
+                schemaIndex += 2
+            }
+            token in setOf("allOf", "anyOf", "oneOf", "\$defs", "definitions") && next != null -> {
+                prefix += "/${schemaTokens[schemaIndex]}/$next"
+                schemaIndex += 2
+            }
+            else -> {
+                prefix += "/${schemaTokens[schemaIndex++]}"
+            }
+        }
+    }
+    return children
 }
 
 private fun JsonSchema.normalizeGenericSchemaUri(): JsonSchema {
     if (schemaUri != null && schemaUri !in genericSchemaUris) return this
     val raw = toJsonObject()
-    val usesLegacyItems = raw.containsLegacyPositionalItems()
-    if (schemaUri == null && !usesLegacyItems) return this
-    val inferred = if (usesLegacyItems) DraftSevenSchemaUri else LatestSchemaUri
+    val usesDraftSevenFeatures = raw.containsLegacyPositionalItems() || raw.containsLegacyDependencies()
+    if (schemaUri == null && !usesDraftSevenFeatures) return this
+    val inferred = if (usesDraftSevenFeatures) DraftSevenSchemaUri else LatestSchemaUri
     return JsonSchema(JsonObject(raw + ("\$schema" to JsonPrimitive(inferred))))
 }
 
@@ -100,6 +212,21 @@ private fun JsonElement.containsLegacyPositionalItems(): Boolean {
     return singleSchemas.any { key -> schema[key]?.containsLegacyPositionalItems() == true } ||
         schemaArrays.any { key -> (schema[key] as? JsonArray)?.any { it.containsLegacyPositionalItems() } == true } ||
         schemaMaps.any { key -> (schema[key] as? JsonObject)?.values?.any { it.containsLegacyPositionalItems() } == true }
+}
+
+private fun JsonElement.containsLegacyDependencies(): Boolean {
+    val schema = this as? JsonObject ?: return false
+    if (schema["dependencies"] is JsonObject) return true
+
+    val singleSchemas = listOf(
+        "items", "additionalItems", "additionalProperties", "unevaluatedItems",
+        "unevaluatedProperties", "contains", "propertyNames", "not", "if", "then", "else",
+    )
+    val schemaArrays = listOf("prefixItems", "allOf", "anyOf", "oneOf")
+    val schemaMaps = listOf("properties", "patternProperties", "definitions", "\$defs", "dependentSchemas")
+    return singleSchemas.any { key -> schema[key]?.containsLegacyDependencies() == true } ||
+        schemaArrays.any { key -> (schema[key] as? JsonArray)?.any { it.containsLegacyDependencies() } == true } ||
+        schemaMaps.any { key -> (schema[key] as? JsonObject)?.values?.any { it.containsLegacyDependencies() } == true }
 }
 
 private data class FailedPrefixPosition(
@@ -209,6 +336,10 @@ private fun io.github.optimumcode.json.schema.ValidationError.toErrorObject(): E
         else -> schemaSegments.last()
     }
     val params = details.toMutableMap()
+
+    if (keyword == "dependencies" || keyword == "dependentRequired") {
+        params["property"] = JsonPointer.decode(schemaSegments.last())
+    }
 
     when (keyword) {
         "required", "dependencies", "dependentRequired" -> {

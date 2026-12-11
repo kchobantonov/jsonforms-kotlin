@@ -1,5 +1,6 @@
 {
   "commit": "e0b23861ca0c47d17309202c5dbb2111364b3286",
+  "version": "0.2.0",
   "examples": [
     {
       "id": "additional-errors",
@@ -187,7 +188,7 @@
     },
     {
       "id": "validator-profile",
-      "title": "Validator profile (Ajv)"
+      "title": "Validator profile (portable validation)"
     }
   ]
 }

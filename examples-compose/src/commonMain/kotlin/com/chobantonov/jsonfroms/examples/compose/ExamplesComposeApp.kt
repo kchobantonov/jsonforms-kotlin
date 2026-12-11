@@ -48,6 +48,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.sp
@@ -64,6 +65,7 @@ import com.chobantonov.jsonfroms.extended.renderers.ExtendedFilePickerEvents
 import com.chobantonov.jsonfroms.extended.renderers.ExtendedFilePickerEventsConfigKey
 import com.chobantonov.jsonfroms.cupertino.renderers.util.CupertinoAppTheme
 import com.chobantonov.jsonfroms.cupertino.renderers.util.CupertinoThemePreset
+import com.chobantonov.jsonfroms.cupertino.renderers.util.LocalCupertinoColors
 import com.chobantonov.jsonfroms.core.models.JsonSchema
 import com.chobantonov.jsonfroms.core.models.UiSchemaElement
 import com.chobantonov.jsonfroms.core.models.toUiSchemaElement
@@ -81,13 +83,16 @@ import com.chobantonov.jsonfroms.material.renderers.util.MaterialThemePreset
 import com.chobantonov.jsonfroms.material.renderers.util.materialColorScheme
 import com.russhwolf.settings.Settings
 import com.slapps.cupertino.CupertinoButton
+import com.slapps.cupertino.CupertinoButtonDefaults
+import com.slapps.cupertino.CupertinoDropdownMenu
 import com.slapps.cupertino.CupertinoSegmentedControl
 import com.slapps.cupertino.CupertinoSegmentedControlTab
 import com.slapps.cupertino.CupertinoSurface
 import com.slapps.cupertino.CupertinoText
+import com.slapps.cupertino.CupertinoTextField
 import com.slapps.cupertino.ExperimentalCupertinoApi
+import com.slapps.cupertino.MenuPickerAction
 import kotlinx.serialization.ExperimentalSerializationApi
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.*
 
 @OptIn(ExperimentalSerializationApi::class)
@@ -574,12 +579,22 @@ private fun ToolbarButton(icon: ImageVector, description: String, selected: Bool
 private fun ActionTooltip(label: String, content: @Composable () -> Unit) {
     val tooltip = rememberTooltipState()
     var focused by remember { mutableStateOf(false) }
+    val cupertino = LocalDemoUiStyle.current == DemoUiStyle.Cupertino
+    val colors = LocalCupertinoColors.current
     LaunchedEffect(focused, tooltip) {
         if (focused) tooltip.show() else tooltip.dismiss()
     }
     TooltipBox(
         positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
-        tooltip = { PlainTooltip { Text(label) } },
+        tooltip = {
+            if (cupertino) PlainTooltip(
+                shape = RoundedCornerShape(8.dp),
+                containerColor = colors.secondaryBackground,
+                contentColor = colors.label,
+                shadowElevation = 4.dp,
+            ) { CupertinoText(label, color = colors.label) }
+            else PlainTooltip { Text(label) }
+        },
         state = tooltip,
         content = {
             Box(Modifier.onFocusChanged { focused = it.hasFocus }) { content() }
@@ -1414,7 +1429,7 @@ private fun SettingsPanel(
             ?: configuredErrorKeywords(exampleConfig)).joinToString(", "))
     }
     val panelTitle = demoText(DemoTextKey.Settings)
-    Card(modifier.onPreviewKeyEvent { event ->
+    SettingsPanelSurface(modifier.onPreviewKeyEvent { event ->
         if (event.type == KeyEventType.KeyDown && event.key == Key.Escape) {
             onClose()
             true
@@ -1428,15 +1443,21 @@ private fun SettingsPanel(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(demoText(DemoTextKey.Settings), style = MaterialTheme.typography.headlineSmall)
-                    Text(demoText(DemoTextKey.SettingsDescription),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                    SettingsHeading(demoText(DemoTextKey.Settings), large = true)
+                    SettingsHint(demoText(DemoTextKey.SettingsDescription))
                 }
                 val closeLabel = demoText(DemoTextKey.CloseSettings)
                 ActionTooltip(closeLabel) {
-                    IconButton(onClose, modifier = Modifier.focusRequester(closeButtonFocus)
-                        .focusProperties { previous = lastSwitchFocus }) {
-                        Icon(CloseIcon, contentDescription = closeLabel)
+                    val closeModifier = Modifier.focusRequester(closeButtonFocus)
+                        .focusProperties { previous = lastSwitchFocus }
+                        .semantics { contentDescription = closeLabel }
+                    if (LocalDemoUiStyle.current == DemoUiStyle.Cupertino) {
+                        CupertinoButton(onClick = onClose,
+                            colors = CupertinoButtonDefaults.plainButtonColors(),
+                            modifier = closeModifier,
+                        ) { Icon(CloseIcon, contentDescription = null) }
+                    } else IconButton(onClick = onClose, modifier = closeModifier) {
+                        Icon(CloseIcon, contentDescription = null)
                     }
                 }
             }
@@ -1471,8 +1492,8 @@ private fun SettingsPanel(
                 }, settings.locale) },
                 onSelected = { onChange(settings.copy(demoLayout = it)) },
             )
-            HorizontalDivider()
-            Text(demoText(DemoTextKey.Appearance), style = MaterialTheme.typography.titleMedium)
+            SettingsDivider()
+            SettingsHeading(demoText(DemoTextKey.Appearance))
             SettingsSelect(
                 label = demoText(DemoTextKey.InterfaceStyle),
                 selected = settings.uiStyle,
@@ -1489,7 +1510,7 @@ private fun SettingsPanel(
                         selected = settings.themeMode == mode,
                         onClick = { onChange(settings.copy(themeMode = mode)) },
                         modifier = Modifier.weight(1f),
-                    ) { Text(when (mode) {
+                    ) { SettingsChoiceText(when (mode) {
                         DemoThemeMode.System -> demoText(DemoTextKey.System)
                         DemoThemeMode.Light -> demoText(DemoTextKey.Light)
                         DemoThemeMode.Dark -> demoText(DemoTextKey.Dark)
@@ -1527,21 +1548,22 @@ private fun SettingsPanel(
                     onSelected = { onChange(settings.copy(darkCupertinoTheme = it)) },
                 )
             }
-            HorizontalDivider()
-            Text(demoText(DemoTextKey.Validation), style = MaterialTheme.typography.titleMedium)
+            SettingsDivider()
+            SettingsHeading(demoText(DemoTextKey.Validation))
             ValidationMode.entries.forEach { mode ->
-                Surface(
-                    color = if (settings.validationMode == mode) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
-                    shape = RoundedCornerShape(8.dp),
-                    modifier = Modifier.fillMaxWidth().clickable { onChange(settings.copy(validationMode = mode)) },
-                ) { Text(demoChromeText(when (mode) {
-                    ValidationMode.ValidateAndShow -> DemoTextKey.ValidationModeShow
-                    ValidationMode.ValidateAndHide -> DemoTextKey.ValidationModeHide
-                    ValidationMode.NoValidation -> DemoTextKey.ValidationModeNone
-                }, settings.locale), modifier = Modifier.padding(12.dp)) }
+                SettingsValidationChoice(
+                    label = demoChromeText(when (mode) {
+                        ValidationMode.ValidateAndShow -> DemoTextKey.ValidationModeShow
+                        ValidationMode.ValidateAndHide -> DemoTextKey.ValidationModeHide
+                        ValidationMode.NoValidation -> DemoTextKey.ValidationModeNone
+                    }, settings.locale),
+                    tag = "setting-validation-${mode.name}",
+                    selected = settings.validationMode == mode,
+                    onClick = { onChange(settings.copy(validationMode = mode)) },
+                )
             }
-            HorizontalDivider()
-            Text(demoText(DemoTextKey.Options), style = MaterialTheme.typography.titleMedium)
+            SettingsDivider()
+            SettingsHeading(demoText(DemoTextKey.Options))
             SettingSwitch(demoText(DemoTextKey.HideRequiredAsterisk),
                 demoText(DemoTextKey.HideAsterisksInLabelsForRequiredFields), settings.hideRequiredAsterisk) {
                 onChange(settings.copy(hideRequiredAsterisk = it))
@@ -1575,16 +1597,14 @@ private fun SettingsPanel(
                 tag = "setting-filter-before-touch") {
                 onChange(settings.copy(enableFilterErrorsBeforeTouch = it))
             }
-            OutlinedTextField(
+            SettingsKeywordField(
                 value = keywordDraft,
                 onValueChange = { draft ->
                     keywordDraft = draft
                     onChange(settings.copy(filterErrorKeywordsBeforeTouch = parseErrorKeywords(draft)))
                 },
-                modifier = Modifier.fillMaxWidth().testTag("setting-error-keywords"),
-                label = { Text(demoText(DemoTextKey.FilterErrorKeywordsBeforeTouch)) },
-                supportingText = { Text(demoText(DemoTextKey.FilterErrorKeywordsHint)) },
-                singleLine = true,
+                label = demoText(DemoTextKey.FilterErrorKeywordsBeforeTouch),
+                hint = demoText(DemoTextKey.FilterErrorKeywordsHint),
             )
             SettingSwitch(demoText(DemoTextKey.AllowAdditionalPropertiesByDefault),
                 demoText(DemoTextKey.AdditionalPropertiesHint),
@@ -1595,6 +1615,90 @@ private fun SettingsPanel(
                 onChange(settings.copy(allowAdditionalPropertiesByDefault = it))
             }
         }
+    }
+}
+
+@Composable
+private fun SettingsPanelSurface(modifier: Modifier, content: @Composable () -> Unit) {
+    if (LocalDemoUiStyle.current == DemoUiStyle.Cupertino) {
+        CupertinoSurface(modifier = modifier, content = content)
+    } else {
+        Card(modifier = modifier) { content() }
+    }
+}
+
+@Composable
+private fun SettingsHeading(label: String, large: Boolean = false) {
+    if (LocalDemoUiStyle.current == DemoUiStyle.Cupertino) {
+        CupertinoText(label, style = TextStyle(
+            fontSize = if (large) 24.sp else 18.sp, fontWeight = FontWeight.SemiBold,
+        ))
+    } else {
+        Text(label, style = if (large) MaterialTheme.typography.headlineSmall
+            else MaterialTheme.typography.titleMedium)
+    }
+}
+
+@Composable
+private fun SettingsHint(label: String) {
+    if (LocalDemoUiStyle.current == DemoUiStyle.Cupertino) {
+        CupertinoText(label, color = LocalCupertinoColors.current.secondaryLabel,
+            style = TextStyle(fontSize = 12.sp))
+    } else {
+        Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+@Composable
+private fun SettingsChoiceText(label: String) {
+    if (LocalDemoUiStyle.current == DemoUiStyle.Cupertino) CupertinoText(label)
+    else Text(label)
+}
+
+@Composable
+private fun SettingsDivider() {
+    if (LocalDemoUiStyle.current == DemoUiStyle.Cupertino) {
+        Spacer(Modifier.fillMaxWidth().height(1.dp)
+            .background(LocalCupertinoColors.current.separator))
+    } else HorizontalDivider()
+}
+
+@Composable
+private fun SettingsValidationChoice(label: String, tag: String, selected: Boolean, onClick: () -> Unit) {
+    if (LocalDemoUiStyle.current == DemoUiStyle.Cupertino) {
+        val colors = LocalCupertinoColors.current
+        CupertinoButton(onClick = onClick,
+            colors = CupertinoButtonDefaults.plainButtonColors(),
+            modifier = Modifier.fillMaxWidth().testTag(tag).semantics { this.selected = selected }
+                .background(if (selected) colors.accent.copy(alpha = .16f)
+                    else Color.Transparent, RoundedCornerShape(8.dp)),
+        ) { CupertinoText(label) }
+    } else {
+        Surface(
+            color = if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
+            shape = RoundedCornerShape(8.dp),
+            modifier = Modifier.fillMaxWidth().testTag(tag).semantics { this.selected = selected }
+                .clickable(onClick = onClick),
+        ) { Text(label, modifier = Modifier.padding(12.dp)) }
+    }
+}
+
+@Composable
+private fun SettingsKeywordField(value: String, onValueChange: (String) -> Unit,
+    label: String, hint: String) {
+    if (LocalDemoUiStyle.current == DemoUiStyle.Cupertino) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            CupertinoText(label)
+            CupertinoTextField(value = value, onValueChange = onValueChange,
+                modifier = Modifier.fillMaxWidth().testTag("setting-error-keywords")
+                    .semantics { contentDescription = label }, singleLine = true)
+            SettingsHint(hint)
+        }
+    } else {
+        OutlinedTextField(value = value, onValueChange = onValueChange,
+            modifier = Modifier.fillMaxWidth().testTag("setting-error-keywords"),
+            label = { Text(label) }, supportingText = { Text(hint) }, singleLine = true)
     }
 }
 
@@ -1618,6 +1722,27 @@ private fun <T> SettingsSelect(
     onSelected: (T) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
+    if (LocalDemoUiStyle.current == DemoUiStyle.Cupertino) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            CupertinoText(label)
+            Box {
+                CupertinoButton(
+                    onClick = { expanded = true },
+                    colors = CupertinoButtonDefaults.plainButtonColors(),
+                    modifier = Modifier.fillMaxWidth().semantics { contentDescription = label },
+                ) { CupertinoText(displayName(selected)) }
+                CupertinoDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                    values.forEach { value ->
+                        MenuPickerAction(isSelected = value == selected, onClick = {
+                            expanded = false
+                            onSelected(value)
+                        }, title = { CupertinoText(displayName(value)) })
+                    }
+                }
+            }
+        }
+        return
+    }
     ExposedDropdownMenuBox(
         expanded = expanded,
         onExpandedChange = { expanded = it },
@@ -1660,8 +1785,10 @@ private fun SettingSwitch(label: String, description: String, checked: Boolean, 
             Switch(checked, onCheckedChange, modifier = switchModifier)
         }
         Column(Modifier.weight(1f)) {
-            Text(label, fontWeight = FontWeight.Medium)
-            Text(description, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            if (LocalDemoUiStyle.current == DemoUiStyle.Cupertino) {
+                CupertinoText(label, style = TextStyle(fontWeight = FontWeight.Medium))
+            } else Text(label, fontWeight = FontWeight.Medium)
+            SettingsHint(description)
         }
     }
 }
@@ -1674,17 +1801,13 @@ private fun DemoChoiceChip(
     content: @Composable () -> Unit,
 ) {
     if (LocalDemoUiStyle.current == DemoUiStyle.Cupertino) {
-        Surface(
+        CupertinoButton(onClick = onClick,
+            colors = CupertinoButtonDefaults.plainButtonColors(),
             modifier = modifier.semantics { this.selected = selected }
-                .clickable(role = Role.Button, onClick = onClick),
-            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-            contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-            shape = RoundedCornerShape(8.dp),
-        ) {
-            Box(Modifier.padding(horizontal = 12.dp, vertical = 7.dp), contentAlignment = Alignment.Center) {
-                content()
-            }
-        }
+                .background(if (selected) LocalCupertinoColors.current.accent.copy(alpha = .16f)
+                    else LocalCupertinoColors.current.tertiaryBackground,
+                    RoundedCornerShape(8.dp)),
+        ) { content() }
     } else {
         FilterChip(
             selected = selected,

@@ -58,8 +58,6 @@ import com.chobantonov.jsonfroms.compose.strictControlBooleanOption
 import com.chobantonov.jsonfroms.compose.resolvedControlBooleanOption
 import com.chobantonov.jsonfroms.compose.rememberClearAffordanceState
 import com.chobantonov.jsonfroms.cupertino.renderers.ActionTooltip
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.booleanOrNull
 import com.chobantonov.jsonfroms.cupertino.renderers.util.LocalCupertinoColors
 
 @Composable

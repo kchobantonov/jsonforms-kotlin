@@ -15,12 +15,12 @@ Reference checkouts (clean at planning inspection):
 
 | Repository | Revision |
 | --- | --- |
-| jsonforms-extended-spec | 7c354f4f03417c37d91080fcbd169561bce66cd6 |
+| jsonforms-extended-spec release v0.2.0 | e0b23861ca0c47d17309202c5dbb2111364b3286 |
 | jsonforms-react-renderers | 1dac6d36057906bb72ce735af6a953fd50d76961 |
 | jsonforms-svelte | b0fb61ed002bf377108089bcc7f1251d6884ffc6 |
 | jsonforms-kotlin | ca3ce86580b92290b3ae11aacc3d35e953e4190c |
 
-The current source inventory and example catalog use `@chobantonov/jsonforms-extended-spec` version `0.2.0`, pinned in the root `package-lock.json`. That release corresponds to spec tag `v0.2.0` and commit `e0b23861ca0c47d17309202c5dbb2111364b3286`. Run `npm ci` and `npm run spec:check` to verify the package, requirement inventory, conformance inputs, and checked-in example snapshot. The table above records the original planning inspection revisions.
+The current source inventory and example catalog use `@chobantonov/jsonforms-extended-spec` version `0.2.0`, pinned in the root `package-lock.json`. That release corresponds to spec tag `v0.2.0` and commit `e0b23861ca0c47d17309202c5dbb2111364b3286`. Run `npm ci` and `npm run spec:check` to verify the package, requirement inventory, conformance inputs, and checked-in example snapshot. The other table rows record the original planning inspection revisions.
 
 Primary reading under `node_modules/@chobantonov/jsonforms-extended-spec`: docs/spec.md, docs/renderer-and-demo.md, docs/renderer-selection.md, docs/implementation-guide.md, docs/implementation-pitfalls.md, docs/conditional-fields.md, docs/draft-07-visual-support.md; schemas; conformance/{authoring,behavior,config-consumption,expected-invalid}.json; examples/catalog.json.
 Reference lessons: ../jsonforms-react-renderers/docs/TODO.md and relevant changesets/tests; ../jsonforms-svelte/docs/{spec-upgrade-plan,renderer-porting-checklist,spec-section-evidence,renderer-parity-audit,renderer-owned-validation,rule-validation-isolation,dynamic-child-readers,localization-source-audit}.md and feature-specific native reviews.

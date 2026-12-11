@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -31,6 +32,8 @@ import androidx.compose.ui.unit.dp
 import com.chobantonov.jsonfroms.compose.ComposeJsonFormsRenderer
 import com.chobantonov.jsonfroms.compose.ComposeJsonFormsRendererProps
 import com.chobantonov.jsonfroms.compose.JsonFormsDispatchRenderer
+import com.chobantonov.jsonfroms.compose.LocalRetainClearedNumericDraft
+import com.chobantonov.jsonfroms.compose.LocalCommitClearedNumericAsNull
 import com.chobantonov.jsonfroms.compose.useJsonForms
 import com.chobantonov.jsonfroms.compose.TupleComplexPosition
 import com.chobantonov.jsonfroms.compose.tupleForbiddenTailErrorText
@@ -52,6 +55,7 @@ import com.chobantonov.jsonfroms.core.mappers.TuplePositionScope
 import com.chobantonov.jsonfroms.core.mappers.resolveTuplePositionScope
 import com.chobantonov.jsonfroms.core.mappers.TupleSchema
 import com.chobantonov.jsonfroms.core.mappers.tupleInitialValue
+import com.chobantonov.jsonfroms.core.mappers.allowsNullableNumericTupleValue
 import com.chobantonov.jsonfroms.core.mappers.isComplexTuplePosition
 import com.chobantonov.jsonfroms.core.mappers.TupleTail
 import com.chobantonov.jsonfroms.core.mappers.createDefaultValue
@@ -438,12 +442,17 @@ private fun TuplePosition(
     control: ControlElement? = null,
 ) {
     val positionPath = composePaths(path, index.toString())
+    val nullableNumeric = schema.allowsNullableNumericTupleValue()
     val positionDispatch: (JsonFormsAction) -> Unit = { action ->
-        if (action is UpdateAction && action.path == positionPath && index < tuple.fixedCount) {
+        if (action is UpdateAction && action.path == positionPath) {
             props.dispatch(UpdateAction(path, updater = { current ->
                 val values = (current as? JsonArray)?.toMutableList() ?: mutableListOf()
-                val updated = action.updater(values.getOrNull(index)) ?: return@UpdateAction current
+                val previous = values.getOrNull(index)
+                val updated = action.updater(previous)
+                    ?: (previous as? JsonPrimitive)?.takeIf { it.isString }?.let { JsonPrimitive("") }
+                    ?: return@UpdateAction current
                 if (index >= values.size) {
+                    if (index >= tuple.fixedCount) return@UpdateAction current
                     for (missing in values.size until index) {
                         val initial = tuple.schemaAt(missing)?.let { tupleInitialValue(it, rootSchema) }
                             ?: return@UpdateAction current
@@ -455,14 +464,19 @@ private fun TuplePosition(
             }, context = action.context))
         } else props.dispatch(action)
     }
-    JsonFormsDispatchRenderer(props.copy(
-        dispatch = positionDispatch,
-        schema = schema, rootSchema = rootSchema,
-        uischema = control?.copy(scope = "#", label = control.label ?: StringControlLabel(label))
-            ?: ControlElement(scope = "#", label = StringControlLabel(label)),
-        path = composePaths(path, index.toString()),
-        id = "${props.id}-tuple-$index",
-    ))
+    CompositionLocalProvider(
+        LocalRetainClearedNumericDraft provides !nullableNumeric,
+        LocalCommitClearedNumericAsNull provides nullableNumeric,
+    ) {
+        JsonFormsDispatchRenderer(props.copy(
+            dispatch = positionDispatch,
+            schema = schema, rootSchema = rootSchema,
+            uischema = control?.copy(scope = "#", label = control.label ?: StringControlLabel(label))
+                ?: ControlElement(scope = "#", label = StringControlLabel(label)),
+            path = composePaths(path, index.toString()),
+            id = "${props.id}-tuple-$index",
+        ))
+    }
 }
 
 private data class PendingTupleRemoval(val index: Int, val snapshot: JsonArray)

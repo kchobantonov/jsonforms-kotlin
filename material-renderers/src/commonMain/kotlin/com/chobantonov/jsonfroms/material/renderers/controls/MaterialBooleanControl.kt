@@ -41,7 +41,6 @@ import com.chobantonov.jsonfroms.core.testers.RankedTester
 import com.chobantonov.jsonfroms.core.testers.isBooleanControl
 import com.chobantonov.jsonfroms.core.testers.rankWith
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.booleanOrNull
 
 val MaterialBooleanControl: ComposeJsonFormsRenderer = ComposeJsonFormsRenderer { props ->
     MaterialBooleanControl(props)

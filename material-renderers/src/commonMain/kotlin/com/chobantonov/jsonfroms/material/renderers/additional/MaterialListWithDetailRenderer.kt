@@ -3,6 +3,8 @@ package com.chobantonov.jsonfroms.material.renderers.additional
 import com.chobantonov.jsonfroms.core.i18n.translateConfirmationText
 
 import com.chobantonov.jsonfroms.core.i18n.translateArrayValidationIndicator
+import com.chobantonov.jsonfroms.core.i18n.translateArrayEmptyState
+import com.chobantonov.jsonfroms.core.i18n.translateListDetailResizeLabel
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -58,12 +60,12 @@ import com.chobantonov.jsonfroms.compose.ComposeJsonFormsRenderer
 import com.chobantonov.jsonfroms.compose.ComposeJsonFormsRendererProps
 import com.chobantonov.jsonfroms.compose.JsonFormsDispatchRenderer
 import com.chobantonov.jsonfroms.compose.JsonFormsItemScope
+import com.chobantonov.jsonfroms.compose.useJsonForms
 import com.chobantonov.jsonfroms.compose.rememberInitialControlFocusRequester
 import com.chobantonov.jsonfroms.compose.strictControlBooleanOption
 import com.chobantonov.jsonfroms.material.renderers.ActionTooltip
 import com.chobantonov.jsonfroms.material.renderers.ActionText
-import com.chobantonov.jsonfroms.material.renderers.translatedActionText
-import com.chobantonov.jsonfroms.material.renderers.translatedText
+import com.chobantonov.jsonfroms.material.renderers.translatedArrayActionText
 import com.chobantonov.jsonfroms.material.renderers.layouts.resolveChildLabelProp
 import com.chobantonov.jsonfroms.material.renderers.layouts.ErrorIndicator
 import com.chobantonov.jsonfroms.core.actions.UpdateAction
@@ -154,14 +156,14 @@ fun MaterialListWithDetailRenderer(props: ComposeJsonFormsRendererProps) {
     val translator = props.state.jsonforms.i18n.translate
     val prefix = stateProps.i18nKeyPrefix
     val values = mapOf("label" to stateProps.label)
-    val addText = translatedActionText(
-        translator, prefix, "addTooltip", "addAriaLabel", "Add item", values = values,
+    val addText = translatedArrayActionText(
+        props.state.jsonforms.i18n, prefix, "addTooltip", "addAriaLabel", "Add item", values = values,
     )
-    val removeText = translatedActionText(
-        translator, prefix, "removeTooltip", "removeAriaLabel", "Delete", "Delete item", values,
+    val removeText = translatedArrayActionText(
+        props.state.jsonforms.i18n, prefix, "removeTooltip", "removeAriaLabel", "Delete", "Delete item", values,
     )
-    val upText = translatedActionText(translator, prefix, "up", "upAriaLabel", "Move up", values = values)
-    val downText = translatedActionText(translator, prefix, "down", "downAriaLabel", "Move down", values = values)
+    val upText = translatedArrayActionText(props.state.jsonforms.i18n, prefix, "up", "upAriaLabel", "Move up", values = values)
+    val downText = translatedArrayActionText(props.state.jsonforms.i18n, prefix, "down", "downAriaLabel", "Move down", values = values)
     fun booleanOption(name: String, default: Boolean): Boolean =
         (listWithDetail.options[name] as? JsonPrimitive)?.booleanOrNull
             ?: when (val global = stateProps.config[name]) {
@@ -196,8 +198,8 @@ fun MaterialListWithDetailRenderer(props: ComposeJsonFormsRendererProps) {
             props.state.jsonforms.core.data, stateProps.path, itemsArray)
     }
     fun canRemoveAt(index: Int) = !restrict || removalGuard.canRemove(index)
-    val noDataText = translatedText(translator, prefix, "noDataMessage", "No data", values)
-    val noSelectionText = translatedText(translator, prefix, "noSelectionMessage", "No selection", values)
+    val noDataText = translateArrayEmptyState(props.state.jsonforms.i18n, prefix, values = values)
+    val noSelectionText = translateArrayEmptyState(props.state.jsonforms.i18n, prefix, selectionPrompt = true, values = values)
     val childLabelProp = resolveChildLabelProp(listWithDetail, stateProps.schema)
     val pagination = resolveCollectionPagination(
         listWithDetail.options, stateProps.config, defaultEnabled = false,
@@ -221,14 +223,21 @@ fun MaterialListWithDetailRenderer(props: ComposeJsonFormsRendererProps) {
     var previousItems by remember(stateProps.schema, stateProps.path) {
         mutableStateOf(itemsArray, referentialEqualityPolicy())
     }
+    val hostSubjectVersion = useJsonForms().controller.hostSubjectVersion
+    var previousHostSubjectVersion by remember(stateProps.schema, stateProps.path) {
+        mutableStateOf(hostSubjectVersion)
+    }
     var pendingLocalChange by remember(stateProps.path) { mutableStateOf<PendingListChange?>(null) }
     var pendingRemoval by remember(stateProps.path) { mutableStateOf<PendingListRemoval?>(null) }
-    LaunchedEffect(CollectionArrayReference(itemsArray), canRemove, props.state.jsonforms.core.data) {
+    LaunchedEffect(CollectionArrayReference(itemsArray), canRemove, props.state.jsonforms.core.data,
+        hostSubjectVersion) {
+        val hostSubjectChanged = hostSubjectVersion != previousHostSubjectVersion
+        previousHostSubjectVersion = hostSubjectVersion
         if (pendingRemoval?.let { !canRemove || it.snapshot !== itemsArray || !canRemoveAt(it.index) } == true)
             pendingRemoval = null
         if (itemsArray !== previousItems) {
             val local = pendingLocalChange
-            selection = if (local != null && itemsArray == local.result) {
+            val nextSelection = if (local != null && itemsArray == local.result) {
                 if (pagination.enabled && local.addedIndex != null)
                     currentPage = local.addedIndex / pageSize + 1
                 local.selectedIndex?.takeIf { it in itemsArray.indices }
@@ -236,6 +245,9 @@ fun MaterialListWithDetailRenderer(props: ComposeJsonFormsRendererProps) {
             } else {
                 reconcileListDetailSelection(selection, previousItems, itemsArray)
             }
+            if (listDetailEditorNeedsNewGeneration(selection, nextSelection, hostSubjectChanged))
+                selectionGeneration++
+            selection = nextSelection
             pendingLocalChange = null
             previousItems = itemsArray
         }
@@ -317,9 +329,7 @@ fun MaterialListWithDetailRenderer(props: ComposeJsonFormsRendererProps) {
 
         ListDetailSplitPane(
             identity = stateProps.schema to stateProps.path,
-            resizeLabel = translatedText(
-                translator, prefix, "resizeAriaLabel", "Resize list and detail panes", values,
-            ),
+            resizeLabel = translateListDetailResizeLabel(props.state.jsonforms.i18n, prefix, values),
             list = { listModifier ->
                 val onSelect: (Int) -> Unit = { index ->
                     if (selection?.index != index) selectionGeneration++

@@ -102,4 +102,12 @@ class ResolversTest {
 
         assertEquals(JsonSchema(buildJsonObject { put("type", "string") }), resolveSchema(schema, "#", schema))
     }
+
+    @Test
+    fun `empty schema resolves at root but not at a missing child`() {
+        val schema = buildJsonSchema { }
+        assertEquals(schema, resolveSchema(schema, "#", schema))
+        assertEquals(schema, resolveSchema(schema, "", schema))
+        assertNull(resolveSchema(schema, "#/properties/missing", schema))
+    }
 }

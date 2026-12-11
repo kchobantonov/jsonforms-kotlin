@@ -27,6 +27,8 @@ import kotlin.test.assertEquals
 class UnsupportedAdornmentsUiTest {
     @Test fun materialBooleanReportsUnsupportedAdornment() = unsupported(false, "boolean")
     @Test fun cupertinoBooleanReportsUnsupportedAdornment() = unsupported(true, "boolean")
+    @Test fun materialBooleanToggleReportsUnsupportedAdornment() = unsupported(false, "booleanToggle")
+    @Test fun cupertinoBooleanToggleReportsUnsupportedAdornment() = unsupported(true, "booleanToggle")
     @Test fun materialBooleanReportsUnsupportedAdornmentInBulgarian() = unsupported(false, "boolean", "bg")
     @Test fun cupertinoBooleanReportsUnsupportedAdornmentInBulgarian() = unsupported(true, "boolean", "bg")
     @Test fun materialSliderReportsUnsupportedAdornment() = unsupported(false, "slider")
@@ -74,7 +76,7 @@ class UnsupportedAdornmentsUiTest {
 
     private fun unsupported(cupertino: Boolean, variant: String, locale: String = "en") = runComposeUiTest {
         val property = when (variant) {
-            "boolean" -> """{"type":"boolean"}"""
+            "boolean", "booleanToggle" -> """{"type":"boolean"}"""
             "slider" -> """{"type":"integer","minimum":0,"maximum":10,"default":5}"""
             "radio" -> """{"type":"string","enum":["A","B"]}"""
             "oneOfRadio" -> """{"oneOf":[{"const":"A"},{"const":"B"}]}"""
@@ -102,6 +104,7 @@ class UnsupportedAdornmentsUiTest {
         }""").jsonObject)
         val option = when (variant) {
             "slider" -> mapOf("slider" to JsonPrimitive(true))
+            "booleanToggle" -> mapOf("toggle" to JsonPrimitive(true))
             "radio", "oneOfRadio" -> mapOf("format" to JsonPrimitive("radio"))
             "otp" -> mapOf("variant" to JsonPrimitive("otp"))
             "chips", "multi-select" -> mapOf("variant" to JsonPrimitive(variant))
@@ -132,6 +135,7 @@ class UnsupportedAdornmentsUiTest {
             reported.single().message)
         assertEquals(when (variant) {
             "oneOfRadio" -> "radio"
+            "booleanToggle" -> "boolean"
             "fileArray", "filePicker" -> "file"
             "enumArray" -> "enum-array"
             "oneOfObject" -> "oneOf"

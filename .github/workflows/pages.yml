@@ -34,6 +34,8 @@ jobs:
         run: |
           npm ci --ignore-scripts --registry=https://registry.npmjs.org
           npm run spec:check
+          npm run code:duplicates:check
+          npm run code:health:check
       - uses: actions/configure-pages@v5
         if: github.event_name != 'pull_request'
       - name: Test renderer and example modules

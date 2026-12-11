@@ -3,7 +3,7 @@ import { join, resolve } from 'node:path';
 import { assertPinnedSpecPackage, inventory, specRoot } from './spec-package-source.mjs';
 
 assertPinnedSpecPackage();
-const root = resolve(process.env.JSONFORMS_SPEC_EXAMPLES_DIR ?? join(specRoot, 'examples'));
+const root = join(specRoot, 'examples');
 const destination = resolve('examples/spec');
 const catalog = JSON.parse(readFileSync(join(root, 'catalog.json'), 'utf8'));
 const coverage = JSON.parse(readFileSync(resolve('docs/spec-example-coverage.json'), 'utf8'));
@@ -73,7 +73,8 @@ const fixtures = catalog.flatMap(({ id, title }) => {
 });
 const commit = inventory.specCommit;
 if (adaptationCatalog.specCommit !== commit) throw new Error('Adaptation manifest targets a different spec revision');
-const catalogText = `${JSON.stringify({ commit, examples: fixtures.map(({ id, title }) => ({ id, title })) }, null, 2)}\n`;
+const catalogText = `${JSON.stringify({ commit, version: inventory.packageVersion,
+  examples: fixtures.map(({ id, title }) => ({ id, title })) }, null, 2)}\n`;
 if (process.argv.includes('--check')) {
   const failures = [];
   const catalogFile = join(destination, 'catalog.json');

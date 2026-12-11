@@ -117,7 +117,7 @@ fun CupertinoDateTimeControl(props: ComposeJsonFormsRendererProps, compact: Bool
         else -> rangeError(parsedDraft)?.message
     }
     val preserveEmptyValue = LocalPreserveEmptyValue.current
-    val setPending = rememberPendingEditOwner("temporal:date-time:${bindings.stateProps.path}:${props.id}")
+    val setPending = rememberPendingEditOwner("temporal:date-time:${bindings.stateProps.path}:${props.id}", bindings.stateProps.path)
     LaunchedEffect(bindings.stateProps.path, props.schema, editOptions, displayFormat, saveFormat) { setPending(false) }
 
     LaunchedEffect(committed, displayed, props.state.jsonforms.core.data) {

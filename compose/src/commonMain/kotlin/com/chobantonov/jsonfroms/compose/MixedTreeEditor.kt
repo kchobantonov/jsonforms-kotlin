@@ -61,7 +61,8 @@ data class MixedTreeColors(
 /** Family-owned text, input and action widgets; tree state and traversal remain shared. */
 data class MixedTreeComponents(
     val text: @Composable (String, Modifier, Color, Int) -> Unit,
-    val input: @Composable (String, (String) -> Unit, Modifier, Boolean, String?) -> Unit,
+    val input: @Composable (String, (String) -> Unit, Modifier, Boolean, String?,
+        (@Composable () -> Unit)?, (@Composable () -> Unit)?) -> Unit,
     val action: @Composable (ImageVector, String, Color, () -> Unit) -> Unit,
 )
 
@@ -144,13 +145,20 @@ private fun TreePane(
             Modifier.fillMaxWidth().heightIn(min = 220.dp, max = 560.dp).padding(6.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Image(JsonFormsActionIcons.Search, contentDescription = null,
-                    colorFilter = ColorFilter.tint(colors.secondaryText), modifier = Modifier.size(17.dp))
-                components.input(query, { query = it }, Modifier.weight(1f), true, searchLabel)
-                if (query.isNotEmpty()) ActionIcon(JsonFormsActionIcons.Clear, clearSearchLabel,
-                    colors.secondaryText) { query = "" }
-            }
+            components.input(query, { query = it }, Modifier.fillMaxWidth().testTag("mixed-tree-search-field"),
+                true, searchLabel,
+                {
+                    Image(JsonFormsActionIcons.Search, contentDescription = null,
+                        colorFilter = ColorFilter.tint(colors.secondaryText),
+                        modifier = Modifier.size(17.dp).testTag("mixed-tree-search-icon"))
+                },
+                if (query.isNotEmpty()) ({
+                    Box(Modifier.testTag("mixed-tree-search-clear-slot")) {
+                        components.action(JsonFormsActionIcons.Clear, clearSearchLabel,
+                            colors.secondaryText) { query = "" }
+                    }
+                }) else null,
+            )
             Column(
                 Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -248,7 +256,8 @@ private fun TreeNodeRow(
                     components.text("•", Modifier.width(22.dp), colors.secondaryText, 1)
                 }
                 if (editing) {
-                    components.input(draft, { if (interactive) draft = it }, Modifier.weight(1f), interactive, null)
+                    components.input(draft, { if (interactive) draft = it }, Modifier.weight(1f),
+                        interactive, null, null, null)
                     ActionIcon(JsonFormsActionIcons.Confirm, confirmLabel, colors.text) {
                         if (interactive) onRename(node, draft)
                         editing = false

@@ -654,6 +654,56 @@ class SplitWrapDiagnosticTest {
 
     @Test fun cupertinoResizeStateSurvivesDataReplacement() = runtimeStateMounted(cupertinoExtendedRenderers)
 
+    @Test fun materialHorizontalResizeSurvivesOptionUpdate() = optionUpdateMounted(materialExtendedRenderers, false)
+    @Test fun cupertinoHorizontalResizeSurvivesOptionUpdate() = optionUpdateMounted(cupertinoExtendedRenderers, false)
+    @Test fun materialVerticalResizeSurvivesOptionUpdate() = optionUpdateMounted(materialExtendedRenderers, true)
+    @Test fun cupertinoVerticalResizeSurvivesOptionUpdate() = optionUpdateMounted(cupertinoExtendedRenderers, true)
+
+    private fun optionUpdateMounted(
+        renderers: List<JsonFormsRendererRegistryEntry<ComposeJsonFormsRenderer>>,
+        vertical: Boolean,
+    ) = runComposeUiTest {
+        val schema = JsonSchema(Json.parseToJsonElement(
+            """{"type":"object","properties":{"first":{"type":"string"},"second":{"type":"string"}}}"""
+        ).jsonObject)
+        val elements = listOf(
+            ControlElement(scope = "#/properties/first"),
+            ControlElement(scope = "#/properties/second"),
+        )
+        val options = mapOf("variant" to JsonPrimitive("splitter")) +
+            if (vertical) mapOf("height" to JsonPrimitive("400dp")) else emptyMap()
+        var ui: UiSchemaElement by mutableStateOf(if (vertical)
+            VerticalLayout(options = options, elements = elements, name = "same")
+        else HorizontalLayout(options = options, elements = elements, name = "same"))
+        var changes = 0
+        setContent {
+            Box(Modifier.width(400.dp)) {
+                JsonForms(data = Json.parseToJsonElement("""{"first":"A","second":"B"}"""),
+                    schema = schema, uischema = ui, renderers = renderers,
+                    onChange = { changes++ })
+            }
+        }
+        val divider = onNodeWithTag("split-layout-divider-0")
+        fun position() = divider.fetchSemanticsNode().boundsInRoot.let {
+            if (vertical) it.top else it.left
+        }
+        val before = position()
+        divider.performSemanticsAction(SemanticsActions.RequestFocus) { it() }
+        divider.performKeyInput {
+            val key = if (vertical) Key.DirectionDown else Key.DirectionRight
+            keyDown(key); keyUp(key)
+        }
+        val resized = position()
+        assertTrue(resized > before + 5f, "Expected keyboard resize from $before to $resized")
+        runOnIdle {
+            ui = if (vertical) (ui as VerticalLayout).copy(options = options + ("resizable" to JsonPrimitive(true)))
+            else (ui as HorizontalLayout).copy(options = options + ("resizable" to JsonPrimitive(true)))
+        }
+        assertTrue(kotlin.math.abs(position() - resized) < 1f,
+            "Expected resized position $resized after option update, got ${position()}")
+        assertEquals(0, changes)
+    }
+
     private fun runtimeStateMounted(
         renderers: List<JsonFormsRendererRegistryEntry<ComposeJsonFormsRenderer>>,
     ) = runComposeUiTest {

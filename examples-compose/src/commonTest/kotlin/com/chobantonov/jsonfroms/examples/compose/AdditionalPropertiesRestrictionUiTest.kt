@@ -7,6 +7,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -43,6 +44,33 @@ class AdditionalPropertiesRestrictionUiTest {
     @Test fun cupertinoAddRepairsMinimumAndLocalFalseAllowsMaximumViolation() = addAcrossCountBounds(true)
     @Test fun materialDisableRuleCancelsPropertyDrafts() = disableRuleCancelsDrafts(false)
     @Test fun cupertinoDisableRuleCancelsPropertyDrafts() = disableRuleCancelsDrafts(true)
+    @Test fun materialUnicodePropertyNameBounds() = unicodePropertyNameBounds(false)
+    @Test fun cupertinoUnicodePropertyNameBounds() = unicodePropertyNameBounds(true)
+
+    private fun unicodePropertyNameBounds(cupertino: Boolean) = runComposeUiTest {
+        val face = "\uD83D\uDE00"
+        val bounded = JsonSchema(Json.parseToJsonElement(
+            """{"type":"object","propertyNames":{"minLength":2,"maxLength":2},
+              "additionalProperties":{"type":"string"}}"""
+        ).jsonObject)
+        var data by mutableStateOf(Json.parseToJsonElement("""{"${face}A":"value"}"""))
+        var writes = 0
+        setContent {
+            JsonForms(data = data, schema = bounded, uischema = ControlElement("#"),
+                renderers = if (cupertino) cupertinoRenderers else materialRenderers,
+                onChange = { data = it.data; writes++ })
+        }
+        onAllNodes(hasSetTextAction() and hasText("")).onFirst().performTextReplacement(face + "B")
+        onNodeWithContentDescription("Add button").performClick()
+        assertEquals(Json.parseToJsonElement("""{"${face}A":"value","${face}B":""}"""), data)
+        assertEquals(1, writes)
+        onAllNodesWithContentDescription("Rename button").onFirst().performClick()
+        onAllNodes(hasSetTextAction() and hasText(face + "A")).onFirst()
+            .performTextReplacement(face + face)
+        onNodeWithContentDescription("Save button").performClick()
+        assertEquals(Json.parseToJsonElement("""{"${face}${face}":"value","${face}B":""}"""), data)
+        assertEquals(2, writes)
+    }
 
     private fun disableRuleCancelsDrafts(cupertino: Boolean) = runComposeUiTest {
         val ruleSchema = JsonSchema(Json.parseToJsonElement(

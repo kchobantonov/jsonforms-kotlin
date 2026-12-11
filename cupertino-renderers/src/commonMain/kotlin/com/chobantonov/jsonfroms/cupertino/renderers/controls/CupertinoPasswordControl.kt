@@ -1,6 +1,5 @@
 package com.chobantonov.jsonfroms.cupertino.renderers.controls
 
-import com.chobantonov.jsonfroms.compose.strictControlBooleanOption
 import com.chobantonov.jsonfroms.compose.resolvedControlBooleanOption
 
 import androidx.compose.material3.Icon
@@ -41,7 +40,6 @@ import com.chobantonov.jsonfroms.cupertino.renderers.ActionTooltip
 import com.chobantonov.jsonfroms.cupertino.renderers.util.LocalCupertinoColors
 import com.slapps.cupertino.CupertinoText
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 
 val CupertinoPasswordControl = ComposeJsonFormsRenderer { props -> CupertinoPasswordControl(props) }

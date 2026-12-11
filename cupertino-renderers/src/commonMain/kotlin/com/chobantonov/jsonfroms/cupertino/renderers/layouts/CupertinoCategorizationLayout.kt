@@ -23,8 +23,10 @@ import com.chobantonov.jsonfroms.compose.categoryDataPresenceStatus
 import com.chobantonov.jsonfroms.compose.categoryValidationStatus
 import com.chobantonov.jsonfroms.compose.rememberCategoryBoundScopes
 import com.chobantonov.jsonfroms.compose.rememberCategorySelectionState
+import com.chobantonov.jsonfroms.compose.resolvedControlBooleanOption
 import com.chobantonov.jsonfroms.core.i18n.defaultTranslator
 import com.chobantonov.jsonfroms.core.i18n.deriveLabelForUISchemaElement
+import com.chobantonov.jsonfroms.core.i18n.translateCategoryNavigation
 import com.chobantonov.jsonfroms.core.mappers.OwnPropsOfLayout
 import com.chobantonov.jsonfroms.core.mappers.isVerticalCategorization
 import com.chobantonov.jsonfroms.core.mappers.OwnPropsOfRenderer
@@ -38,7 +40,6 @@ import com.chobantonov.jsonfroms.material.renderers.layouts.materialCategorizati
 import com.slapps.cupertino.CupertinoButton
 import com.slapps.cupertino.CupertinoButtonDefaults
 import com.slapps.cupertino.CupertinoText
-import kotlinx.serialization.json.JsonPrimitive
 
 val CupertinoCategorizationLayout = ComposeJsonFormsRenderer {
     CupertinoCategorizationContent(it, stepper = false)
@@ -121,10 +122,8 @@ internal fun CupertinoCategorizationContent(
             categories[selected].elements,
             LayoutDirection.Column,
         )
-        val showNavButtons = stepper && when (val value = categorization.options["showNavButtons"]) {
-            is JsonPrimitive -> if (value.isString) false else value.content.toBooleanStrictOrNull() ?: false
-            else -> layoutProps.config["showNavButtons"] as? Boolean ?: false
-        }
+        val showNavButtons = stepper && resolvedControlBooleanOption(
+            categorization.options, layoutProps.config, "showNavButtons") == true
         if (showNavButtons) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
@@ -134,12 +133,12 @@ internal fun CupertinoCategorizationContent(
                     onClick = { selection.select((selected - 1).coerceAtLeast(0)) },
                     enabled = selected > 0,
                     colors = CupertinoButtonDefaults.plainButtonColors(),
-                ) { CupertinoText(translator.translate("Previous", "Previous", emptyMap()) ?: "Previous") }
+                ) { CupertinoText(translateCategoryNavigation(props.state.jsonforms.i18n, previous = true)) }
                 CupertinoButton(
                     onClick = { selection.select((selected + 1).coerceAtMost(categories.lastIndex)) },
                     enabled = selected < categories.lastIndex,
                     colors = CupertinoButtonDefaults.filledButtonColors(),
-                ) { CupertinoText(translator.translate("Next", "Next", emptyMap()) ?: "Next") }
+                ) { CupertinoText(translateCategoryNavigation(props.state.jsonforms.i18n, previous = false)) }
             }
         }
     }

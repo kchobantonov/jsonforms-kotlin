@@ -3,6 +3,7 @@ package com.chobantonov.jsonfroms.material.renderers.complex
 import com.chobantonov.jsonfroms.core.i18n.translateConfirmationText
 
 import com.chobantonov.jsonfroms.core.i18n.translateArrayValidationIndicator
+import com.chobantonov.jsonfroms.core.i18n.translateArrayEmptyState
 import com.chobantonov.jsonfroms.core.i18n.translateCompositeValidationIndicator
 import com.chobantonov.jsonfroms.core.i18n.translateRowDetailValidationIndicator
 import com.chobantonov.jsonfroms.core.i18n.translateRowDetailText
@@ -102,8 +103,7 @@ import com.chobantonov.jsonfroms.compose.rememberInitialControlFocusRequester
 import com.chobantonov.jsonfroms.compose.strictControlBooleanOption
 import com.chobantonov.jsonfroms.compose.useJsonForms
 import com.chobantonov.jsonfroms.material.renderers.ActionTooltip
-import com.chobantonov.jsonfroms.material.renderers.translatedActionText
-import com.chobantonov.jsonfroms.material.renderers.translatedText
+import com.chobantonov.jsonfroms.material.renderers.translatedArrayActionText
 import com.chobantonov.jsonfroms.material.renderers.layouts.ErrorIndicator
 import com.chobantonov.jsonfroms.material.renderers.additional.MaterialCollectionPager
 import com.chobantonov.jsonfroms.material.renderers.additional.CollectionArrayReference
@@ -561,19 +561,19 @@ fun MaterialArrayControlRenderer(
         }
     val prefix = stateProps.i18nKeyPrefix
     val values = mapOf("label" to stateProps.label)
-    val addText = translatedActionText(
-        translator, prefix, "addTooltip", "addAriaLabel", "Add item", values = values,
+    val addText = translatedArrayActionText(
+        props.state.jsonforms.i18n, prefix, "addTooltip", "addAriaLabel", "Add item", values = values,
     )
-    val upText = translatedActionText(
-        translator, prefix, "up", "upAriaLabel", "Move up", values = values,
+    val upText = translatedArrayActionText(
+        props.state.jsonforms.i18n, prefix, "up", "upAriaLabel", "Move up", values = values,
     )
-    val downText = translatedActionText(
-        translator, prefix, "down", "downAriaLabel", "Move down", values = values,
+    val downText = translatedArrayActionText(
+        props.state.jsonforms.i18n, prefix, "down", "downAriaLabel", "Move down", values = values,
     )
-    val removeText = translatedActionText(
-        translator, prefix, "removeTooltip", "removeAriaLabel", "Delete", "Delete item", values,
+    val removeText = translatedArrayActionText(
+        props.state.jsonforms.i18n, prefix, "removeTooltip", "removeAriaLabel", "Delete", "Delete item", values,
     )
-    val noDataText = translatedText(translator, prefix, "noDataMessage", "No data", values)
+    val noDataText = translateArrayEmptyState(props.state.jsonforms.i18n, prefix, values = values)
     val editDetailsText = rowDetailText("rowDetail.edit", "Edit details")
     val viewDetailsText = rowDetailText("rowDetail.view", "View details")
     val geometryKey = listOf(stateProps.path, stateProps.schema, control.options["columnDefs"],

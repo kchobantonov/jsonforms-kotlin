@@ -82,7 +82,6 @@ import com.chobantonov.jsonfroms.material.renderers.util.MaterialInputVariant
 import com.chobantonov.jsonfroms.material.renderers.util.useInputVariant
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.JsonNull
-import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 
 val MaterialEnumControl: ComposeJsonFormsRenderer = ComposeJsonFormsRenderer { props ->
@@ -170,7 +169,7 @@ fun MaterialEnumControl(
     }
     var observedCommittedText by remember(stateProps.path) { mutableStateOf(committedText) }
     var observedCommittedValue by remember(stateProps.path) { mutableStateOf(stateProps.data) }
-    val setPending = rememberPendingEditOwner("enum:${stateProps.path}:${props.id}")
+    val setPending = rememberPendingEditOwner("enum:${stateProps.path}:${props.id}", stateProps.path)
     var selectorFocused by remember(stateProps.path) { mutableStateOf(false) }
     val clearAffordance = rememberClearAffordanceState(stateProps.path)
     var selectorHovered by remember(stateProps.path) { mutableStateOf(false) }

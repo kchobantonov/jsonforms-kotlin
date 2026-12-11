@@ -17,7 +17,8 @@ import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.longOrNull
 
 fun mixedSchemaTypes(schema: JsonSchema): List<JsonSchemaType> =
-    (schema.typeValue as? JsonSchemaTypeValue.Multiple)?.values.orEmpty()
+    (schema.typeValue as? JsonSchemaTypeValue.Multiple)?.values
+        ?: if (schema.toJsonObject().isEmpty()) JsonSchemaType.entries else emptyList()
 
 /** Type-specific editor detail overrides the generic detail for this mixed value. */
 fun mixedControlForType(control: ControlElement, type: JsonSchemaType): ControlElement {

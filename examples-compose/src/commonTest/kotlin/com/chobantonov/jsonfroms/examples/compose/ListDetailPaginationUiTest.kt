@@ -10,6 +10,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -23,6 +24,7 @@ import com.chobantonov.jsonfroms.compose.JsonForms
 import com.chobantonov.jsonfroms.core.models.JsonSchema
 import com.chobantonov.jsonfroms.core.models.ListWithDetailElement
 import com.chobantonov.jsonfroms.core.store.JsonFormsI18nState
+import com.chobantonov.jsonfroms.core.store.CombinedValidityStatus
 import com.chobantonov.jsonfroms.core.validation.ErrorObject
 import com.chobantonov.jsonfroms.cupertino.renderers.cupertinoRenderers
 import com.chobantonov.jsonfroms.material.renderers.materialRenderers
@@ -37,6 +39,51 @@ import kotlinx.serialization.json.jsonObject
 class ListDetailPaginationUiTest {
     @Test fun materialPagedDeleteKeepsShiftedDetailTarget() = pagedDeleteKeepsDetail(false)
     @Test fun cupertinoPagedDeleteKeepsShiftedDetailTarget() = pagedDeleteKeepsDetail(true)
+    @Test fun materialPageNavigationKeepsPendingSelectedDetail() = pendingDetailAcrossPage(false)
+    @Test fun cupertinoPageNavigationKeepsPendingSelectedDetail() = pendingDetailAcrossPage(true)
+
+    private fun pendingDetailAcrossPage(cupertino: Boolean) = runComposeUiTest {
+        val numericSchema = JsonSchema(Json.parseToJsonElement(
+            """{"type":"object","properties":{"rows":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"qty":{"type":"integer"}}}}}}"""
+        ).jsonObject)
+        var data by mutableStateOf(Json.parseToJsonElement(
+            """{"rows":[{"name":"Ada","qty":1},{"name":"Bob","qty":2},{"name":"Cyd","qty":3}]}"""
+        ))
+        var validity: CombinedValidityStatus? by mutableStateOf(null)
+        var writes = 0
+        setContent {
+            JsonForms(data = data, schema = numericSchema,
+                uischema = ListWithDetailElement("#/properties/rows", options = mapOf(
+                    "elementLabelProp" to JsonPrimitive("name"),
+                    "pagination" to Json.parseToJsonElement("""{"pageSize":2}"""),
+                    "detail" to Json.parseToJsonElement(
+                        """{"type":"Control","scope":"#/properties/qty"}"""
+                    ),
+                )),
+                renderers = if (cupertino) cupertinoRenderers else materialRenderers,
+                onChange = { data = it.data; writes++ },
+                onValidityChange = { validity = it.status })
+        }
+        onNodeWithText("Bob").performClick()
+        onAllNodes(hasSetTextAction()).onFirst().performTextReplacement("-")
+        runOnIdle {
+            assertEquals(CombinedValidityStatus.Pending, validity)
+            assertEquals(0, writes)
+        }
+        onNodeWithContentDescription("Next page").performClick()
+        onAllNodes(hasSetTextAction()).onFirst().assertTextContains("-")
+        runOnIdle {
+            assertEquals(CombinedValidityStatus.Pending, validity)
+            assertEquals(0, writes)
+        }
+        onAllNodes(hasSetTextAction()).onFirst().performTextReplacement("5")
+        runOnIdle {
+            assertEquals(Json.parseToJsonElement(
+                """{"rows":[{"name":"Ada","qty":1},{"name":"Bob","qty":5},{"name":"Cyd","qty":3}]}"""), data)
+            assertEquals(1, writes)
+            assertEquals(CombinedValidityStatus.Valid, validity)
+        }
+    }
 
     private fun pagedDeleteKeepsDetail(cupertino: Boolean) = runComposeUiTest {
         var data by mutableStateOf(initial)

@@ -57,8 +57,7 @@ coverage, requirement ledger, and generated example catalog before checking in t
 Set `JSONFORMS_EXAMPLES_BUNDLE` when the upstream bundle is not located at the default sibling
 path (`../jsonforms/packages/examples/lib/jsonforms-examples.cjs.js`). Catalog tests compare the
 registered Kotlin names to the generated upstream index so omissions and duplicates fail the build.
-Set `JSONFORMS_SPEC_EXAMPLES_DIR` to inspect an alternate spec fixtures directory during migration.
-The spec sync copies portable JSON into `examples/spec`; it does not create a checked-in Kotlin snapshot.
+The spec sync copies portable JSON from the pinned npm release into `examples/spec`; it does not create a checked-in Kotlin snapshot.
 The authoring check validates the imported spec fixtures against the installed package's
 draft-07 schemas. It uses the root Ajv dependencies and treats the two declared
 invalid authoring examples as expected rejections before validating repaired copies.

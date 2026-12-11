@@ -1,6 +1,5 @@
 package com.chobantonov.jsonfroms.material.renderers.controls
 
-import com.chobantonov.jsonfroms.compose.strictControlBooleanOption
 import com.chobantonov.jsonfroms.compose.resolvedControlBooleanOption
 
 import androidx.compose.material3.Icon
@@ -44,7 +43,6 @@ import com.chobantonov.jsonfroms.core.util.acceptsRestrictedStringEdit
 import com.chobantonov.jsonfroms.core.util.resolveRestrict
 import com.chobantonov.jsonfroms.material.renderers.ActionTooltip
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 
 val MaterialPasswordControl: ComposeJsonFormsRenderer = ComposeJsonFormsRenderer { props ->

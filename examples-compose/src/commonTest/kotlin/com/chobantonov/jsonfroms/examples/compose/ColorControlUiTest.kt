@@ -10,6 +10,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -31,13 +32,19 @@ import androidx.compose.ui.platform.LocalInputModeManager
 import com.chobantonov.jsonfroms.compose.JsonForms
 import com.chobantonov.jsonfroms.core.models.ControlElement
 import com.chobantonov.jsonfroms.core.models.JsonSchema
+import com.chobantonov.jsonfroms.core.models.Rule
+import com.chobantonov.jsonfroms.core.models.RuleEffect
+import com.chobantonov.jsonfroms.core.models.SchemaBasedCondition
+import com.chobantonov.jsonfroms.core.models.buildJsonSchema
 import com.chobantonov.jsonfroms.core.store.JsonFormsI18nState
 import com.chobantonov.jsonfroms.core.store.CombinedValidityStatus
 import com.chobantonov.jsonfroms.extended.renderers.cupertinoExtendedRenderers
 import com.chobantonov.jsonfroms.extended.renderers.materialExtendedRenderers
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.put
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -147,6 +154,31 @@ class ColorControlUiTest {
     @Test fun cupertinoQuotedClearableKeepsPickerClear() = quotedFooterClear(true)
     @Test fun materialQuotedColorTextEntryKeepsInput() = quotedTextEntry(false)
     @Test fun cupertinoQuotedColorTextEntryKeepsInput() = quotedTextEntry(true)
+    @Test fun materialWrongTypeLocalSaveFormatUsesGlobal() = invalidLocalSaveFormat(false, JsonPrimitive(true))
+    @Test fun cupertinoWrongTypeLocalSaveFormatUsesGlobal() = invalidLocalSaveFormat(true, JsonPrimitive(true))
+    @Test fun materialUnknownLocalSaveFormatUsesGlobal() = invalidLocalSaveFormat(false, JsonPrimitive("unknown"))
+    @Test fun cupertinoUnknownLocalSaveFormatUsesGlobal() = invalidLocalSaveFormat(true, JsonPrimitive("unknown"))
+
+    private fun invalidLocalSaveFormat(cupertino: Boolean, local: JsonPrimitive) = runComposeUiTest {
+        var data by mutableStateOf(Json.parseToJsonElement("""{"shade":"#112233"}"""))
+        var changes = 0
+        setContent {
+            JsonForms(data = data, schema = schema,
+                uischema = ControlElement("#/properties/shade", options = mapOf(
+                    "colorSaveFormat" to local)),
+                config = mapOf("jsonformsExtended" to mapOf(
+                    "colorSaveFormat" to JsonPrimitive("rgb"))),
+                renderers = if (cupertino) cupertinoExtendedRenderers else materialExtendedRenderers,
+                onChange = { data = it.data; changes++ })
+        }
+        onNodeWithContentDescription("Choose color").performClick()
+        assertEquals(true, onNodeWithContentDescription("RGB channels")
+            .fetchSemanticsNode().config[SemanticsProperties.Selected])
+        onNodeWithContentDescription("Red channel value").performTextReplacement("18")
+        waitForIdle()
+        assertEquals(JsonPrimitive("rgb(18, 34, 51)"), data.jsonObject["shade"])
+        assertEquals(1, changes)
+    }
 
     private fun quotedTextEntry(cupertino: Boolean) = runComposeUiTest {
         var changes = 0
@@ -289,6 +321,14 @@ class ColorControlUiTest {
     @Test fun cupertinoTransparentHex3RefusesFieldEdit() = transparentHex3(true)
     @Test fun materialHostReplacementClosesPicker() = hostReplacement(false)
     @Test fun cupertinoHostReplacementClosesPicker() = hostReplacement(true)
+    @Test fun materialSamePathControlRebindClosesPicker() = samePathControlRebind(false)
+    @Test fun cupertinoSamePathControlRebindClosesPicker() = samePathControlRebind(true)
+    @Test fun materialSamePathControlRebindDropsIncompleteText() = rebindDropsIncompleteText(false)
+    @Test fun cupertinoSamePathControlRebindDropsIncompleteText() = rebindDropsIncompleteText(true)
+    @Test fun materialArrayIndexShiftDropsColorPickerDraft() = arrayIndexShiftDropsDraft(false)
+    @Test fun cupertinoArrayIndexShiftDropsColorPickerDraft() = arrayIndexShiftDropsDraft(true)
+    @Test fun materialDisableRuleClosesPickerWithoutWriting() = disableRule(false)
+    @Test fun cupertinoDisableRuleClosesPickerWithoutWriting() = disableRule(true)
     @Test fun materialEmptyPickerKeepsInvalidDraftUntilValidHex() = emptyHex(false)
     @Test fun cupertinoEmptyPickerKeepsInvalidDraftUntilValidHex() = emptyHex(true)
     @Test fun materialDirectTextKeepsIncompleteDraftAndNormalizes() = directText(false)
@@ -412,6 +452,110 @@ class ColorControlUiTest {
         runOnIdle { readonly = true }
         onNodeWithText("Close").assertDoesNotExist()
         assertEquals(JsonPrimitive("#0000ff"), data.jsonObject["shade"])
+    }
+
+    private fun samePathControlRebind(cupertino: Boolean) = runComposeUiTest {
+        val data = Json.parseToJsonElement("""{"shade":"#ff0000"}""")
+        var control by mutableStateOf(ControlElement("#/properties/shade", name = "first"))
+        var changes = 0
+        setContent {
+            JsonForms(data = data, schema = schema, uischema = control,
+                renderers = if (cupertino) cupertinoExtendedRenderers else materialExtendedRenderers,
+                onChange = { changes++ })
+        }
+        onNodeWithContentDescription("Choose color").performClick()
+        onNodeWithContentDescription("RGB channels").performClick()
+        onNodeWithText("Close").assertExists()
+        runOnIdle {
+            control = ControlElement("#/properties/shade", options = mapOf(
+                "colorSaveFormat" to JsonPrimitive("rgb")), name = "first")
+        }
+        waitForIdle()
+        onNodeWithText("Close").assertExists()
+        runOnIdle {
+            control = ControlElement("#/properties/shade", options = mapOf(
+                "colorSaveFormat" to JsonPrimitive("rgb")), name = "second")
+        }
+        waitForIdle()
+        onNodeWithText("Close").assertDoesNotExist()
+        onNodeWithContentDescription("Choose color").assertExists()
+        assertEquals(0, changes)
+    }
+
+    private fun rebindDropsIncompleteText(cupertino: Boolean) = runComposeUiTest {
+        val data = Json.parseToJsonElement("""{"shade":"#ff0000"}""")
+        var control by mutableStateOf(ControlElement("#/properties/shade", name = "first"))
+        var changes = 0
+        var validity: CombinedValidityStatus? = null
+        setContent {
+            JsonForms(data = data, schema = schema, uischema = control,
+                renderers = if (cupertino) cupertinoExtendedRenderers else materialExtendedRenderers,
+                onChange = { changes++ }, onValidityChange = { validity = it.status })
+        }
+        onAllNodesWithText("#ff0000").onFirst().performTextReplacement("rgb(0, 255")
+        waitForIdle()
+        assertEquals(CombinedValidityStatus.Pending, validity)
+        runOnIdle { control = ControlElement("#/properties/shade", name = "second") }
+        waitForIdle()
+        onAllNodesWithText("#ff0000").onFirst().assertExists()
+        assertEquals(CombinedValidityStatus.Valid, validity)
+        assertEquals(0, changes)
+    }
+
+    private fun arrayIndexShiftDropsDraft(cupertino: Boolean) = runComposeUiTest {
+        val tuple = JsonSchema(Json.parseToJsonElement("""{
+          "type":"array","prefixItems":[
+            {"type":"string","format":"color"},
+            {"type":"string","format":"color"}],"items":false
+        }""").jsonObject)
+        var data by mutableStateOf(Json.parseToJsonElement("""["#ff0000","#0000ff"]"""))
+        var changes = 0
+        setContent {
+            JsonForms(data = data, schema = tuple, uischema = ControlElement("#"),
+                renderers = if (cupertino) cupertinoExtendedRenderers else materialExtendedRenderers,
+                onChange = { data = it.data; changes++ })
+        }
+        onAllNodesWithContentDescription("Choose color").onFirst().performClick()
+        onNodeWithContentDescription("Hex channel value").performTextReplacement("#zz")
+        onNodeWithText("Invalid color.").assertExists()
+        runOnIdle { data = Json.parseToJsonElement("""["#0000ff"]""") }
+        waitForIdle()
+        onNodeWithText("Close").assertDoesNotExist()
+        onNodeWithText("Invalid color.").assertDoesNotExist()
+        assertEquals(Json.parseToJsonElement("""["#0000ff"]"""), data)
+        assertEquals(0, changes)
+    }
+
+    private fun disableRule(cupertino: Boolean) = runComposeUiTest {
+        val lockedSchema = JsonSchema(Json.parseToJsonElement("""{
+          "type":"object","properties":{"shade":{"type":"string","format":"color"},
+          "lock":{"type":"boolean"}}
+        }""").jsonObject)
+        val control = ControlElement("#/properties/shade", rule = Rule(
+            effect = RuleEffect.DISABLE,
+            condition = SchemaBasedCondition("#/properties/lock", buildJsonSchema {
+                put("const", JsonPrimitive(true))
+            }),
+        ))
+        var data by mutableStateOf<JsonElement>(Json.parseToJsonElement(
+            """{"shade":"#ff0000","lock":false}"""))
+        var changes = 0
+        setContent {
+            JsonForms(data = data, schema = lockedSchema, uischema = control,
+                renderers = if (cupertino) cupertinoExtendedRenderers else materialExtendedRenderers,
+                onChange = { data = it.data; changes++ })
+        }
+        onNodeWithContentDescription("Choose color").performClick()
+        onNodeWithContentDescription("RGB channels").performClick()
+        runOnIdle { data = Json.parseToJsonElement("""{"shade":"#ff0000","lock":true}""") }
+        waitForIdle()
+        onNodeWithText("Close").assertDoesNotExist()
+        onNodeWithContentDescription("Choose color").assertDoesNotExist()
+        runOnIdle { data = Json.parseToJsonElement("""{"shade":"#ff0000","lock":false}""") }
+        waitForIdle()
+        onNodeWithText("Close").assertDoesNotExist()
+        assertEquals(JsonPrimitive("#ff0000"), data.jsonObject["shade"])
+        assertEquals(0, changes)
     }
 
     private fun viewSwitch(cupertino: Boolean) = runComposeUiTest {

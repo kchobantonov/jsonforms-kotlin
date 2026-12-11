@@ -86,6 +86,33 @@ class AdditionalPropertiesTest {
     }
 
     @Test
+    fun `property name bounds count Unicode code points for add and rename`() {
+        val bounded = buildJsonSchema {
+            put("type", "object")
+            put("propertyNames", buildJsonObject {
+                put("minLength", 2)
+                put("maxLength", 2)
+            })
+            put("additionalProperties", buildJsonObject { put("type", "string") })
+        }
+        val face = "\uD83D\uDE00"
+        assertEquals("Property name must contain at least 2 characters",
+            validateAdditionalPropertyName(bounded, face, emptySet()))
+        assertNull(validateAdditionalPropertyName(bounded, face + "A", emptySet()))
+        assertNull(validateAdditionalPropertyName(bounded, face + face, emptySet()))
+        assertEquals("Property name must contain at most 2 characters",
+            validateAdditionalPropertyName(bounded, face + "AB", emptySet()))
+
+        val empty = JsonObject(emptyMap())
+        val added = addAdditionalProperty(empty, empty, face + "A", bounded)
+        assertEquals(JsonPrimitive(""), added[face + "A"])
+        assertEquals(empty, addAdditionalProperty(empty, empty, face, bounded))
+        val renamed = renameAdditionalProperty(added, added, face + "A", face + face, bounded)
+        assertEquals(JsonPrimitive(""), renamed[face + face])
+        assertEquals(added, renameAdditionalProperty(added, added, face + "A", face, bounded))
+    }
+
+    @Test
     fun `rename preserves count at both property bounds and rejects stale or conflicting edits`() {
         val bounded = buildJsonSchema {
             put("type", "object")
@@ -203,6 +230,89 @@ class AdditionalPropertiesTest {
             assertTrue(acceptsRestrictedNumericEdit(JsonPrimitive(500), JsonPrimitive(750), selected, true, root))
             assertEquals(0, additionalPropertySchema(root, "price_other")?.minimum?.toInt())
             assertTrue(additionalPropertySchema(root, "other")?.typeValue is JsonSchemaTypeValue.Multiple)
+        }
+    }
+
+    @Test
+    fun `adding an overlapping object applies defaults from both patterns`() {
+        for (reverse in listOf(false, true)) {
+            val schema = buildJsonSchema {
+                put("type", "object")
+                put("patternProperties", buildJsonObject {
+                    val left = buildJsonObject {
+                        put("type", "object")
+                        put("properties", buildJsonObject {
+                            put("left", buildJsonObject { put("type", "string"); put("default", "L") })
+                        })
+                    }
+                    val right = buildJsonObject {
+                        put("type", "object")
+                        put("properties", buildJsonObject {
+                            put("right", buildJsonObject { put("type", "integer"); put("default", 1) })
+                        })
+                    }
+                    if (reverse) put("_pair$", right)
+                    put("^sensor_", left)
+                    if (!reverse) put("_pair$", right)
+                })
+                put("additionalProperties", false)
+            }
+            val original = JsonObject(emptyMap())
+            val added = addAdditionalProperty(original, original, "sensor_pair", schema)
+            assertEquals(JsonObject(mapOf("left" to JsonPrimitive("L"), "right" to JsonPrimitive(1))),
+                added["sensor_pair"])
+        }
+    }
+
+    @Test
+    fun `overlapping defaults merge nested objects without changing numeric defaults`() {
+        val nested = buildJsonSchema {
+            put("type", "object")
+            put("patternProperties", buildJsonObject {
+                put("^sensor_", buildJsonObject {
+                    put("type", "object")
+                    put("properties", buildJsonObject {
+                        put("settings", buildJsonObject {
+                            put("type", "object")
+                            put("properties", buildJsonObject {
+                                put("left", buildJsonObject { put("default", "L") })
+                            })
+                        })
+                    })
+                })
+                put("_pair$", buildJsonObject {
+                    put("type", "object")
+                    put("properties", buildJsonObject {
+                        put("settings", buildJsonObject {
+                            put("type", "object")
+                            put("properties", buildJsonObject {
+                                put("right", buildJsonObject { put("default", 1) })
+                            })
+                        })
+                    })
+                })
+            })
+            put("additionalProperties", false)
+        }
+        val empty = JsonObject(emptyMap())
+        assertEquals(JsonObject(mapOf("settings" to JsonObject(mapOf(
+            "left" to JsonPrimitive("L"), "right" to JsonPrimitive(1),
+        )))), addAdditionalProperty(empty, empty, "sensor_pair", nested)["sensor_pair"])
+
+        for (reverse in listOf(false, true)) {
+            val numeric = buildJsonSchema {
+                put("type", "object")
+                put("patternProperties", buildJsonObject {
+                    val typed = buildJsonObject { put("type", "number"); put("minimum", 0) }
+                    val bounded = buildJsonObject { put("maximum", 1000) }
+                    if (reverse) put("_total$", bounded)
+                    put("^price_", typed)
+                    if (!reverse) put("_total$", bounded)
+                })
+                put("additionalProperties", false)
+            }
+            assertEquals(JsonPrimitive(0),
+                addAdditionalProperty(empty, empty, "price_total", numeric)["price_total"])
         }
     }
 

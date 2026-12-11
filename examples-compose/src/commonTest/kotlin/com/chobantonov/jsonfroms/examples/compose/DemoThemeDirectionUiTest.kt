@@ -16,6 +16,7 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.chobantonov.jsonfroms.core.models.ControlElement
 import com.chobantonov.jsonfroms.core.models.JsonSchema
@@ -72,6 +73,26 @@ class DemoThemeDirectionUiTest {
 
     @Test fun materialThemeAndRtlSettingsKeepTheFormData() = themeAndDirection(false)
     @Test fun cupertinoThemeAndRtlSettingsKeepTheFormData() = themeAndDirection(true)
+
+    @Test fun cupertinoSettingsSelectUsesNativePickerAndPersistsTheme() = runComposeUiTest {
+        val store = MapSettings()
+        DemoPreferences(store).save(DemoSettings(uiStyle = DemoUiStyle.Cupertino))
+        val example = ExampleDescription(
+            name = "settings-theme", label = "Settings theme",
+            data = Json.parseToJsonElement("""{"name":"Ada"}"""),
+            schema = JsonSchema(Json.parseToJsonElement(
+                """{"type":"object","properties":{"name":{"type":"string"}}}"""
+            ).jsonObject),
+            uischema = ControlElement("#/properties/name"),
+        )
+        setContent { ExamplesComposeApp(examples = listOf(example), settingsStore = store) }
+
+        onNodeWithContentDescription("Open settings").performClick()
+        onNodeWithContentDescription("Light iOS Theme").performScrollTo().performClick()
+        onNodeWithText("Pink").performClick()
+        onNodeWithContentDescription("Light iOS Theme").assertExists()
+        assertEquals(CupertinoThemePreset.Pink, DemoPreferences(store).load().lightCupertinoTheme)
+    }
 
     private fun themeAndDirection(cupertino: Boolean) = runComposeUiTest {
         val store = MapSettings()

@@ -66,7 +66,6 @@ import com.slapps.cupertino.CupertinoText
 import com.slapps.cupertino.ExperimentalCupertinoApi
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 
 val durationControlTester: RankedTester = rankWith(
@@ -186,10 +185,12 @@ internal fun DurationControl(props: ComposeJsonFormsRendererProps, cupertino: Bo
             mapOf("bg" to durationBulgarian), values)
     val showActions = (strictControlBooleanOption(control.options, "showActions")
         ?: strictControlBooleanOption(props.config, "showActions")) != false
-    var textDraft by remember(path, props.schema, control) { mutableStateOf(current) }
-    var observedCurrent by remember(path, props.schema, control) { mutableStateOf(current) }
-    var textDraftDirty by remember(path, props.schema, control) { mutableStateOf(false) }
-    val setPending = rememberPendingEditOwner("duration:$path:${props.id}")
+    var textDraft by remember(path, props.schema, props.id, control.name) { mutableStateOf(current) }
+    var observedCurrent by remember(path, props.schema, props.id, control.name) { mutableStateOf(current) }
+    var observedData by remember(path, props.schema, props.id, control.name) { mutableStateOf(stateProps.data) }
+    var observedProvided by remember(path, props.schema, props.id, control.name) { mutableStateOf(stateProps.dataProvided) }
+    var textDraftDirty by remember(path, props.schema, props.id, control.name) { mutableStateOf(false) }
+    val setPending = rememberPendingEditOwner("duration:$path:${props.id}", path)
     var weeksMode by remember(path, if (!showActions) null else current) { mutableStateOf(parsed?.weeks != null) }
     var fields by remember(path, if (!showActions) null else current) {
         mutableStateOf((parsed ?: DurationParts()).components().map(Long::toString))
@@ -202,9 +203,9 @@ internal fun DurationControl(props: ComposeJsonFormsRendererProps, cupertino: Bo
     var shownFields by remember(path, if (!showActions) null else current) {
         mutableStateOf(shownDurationFields(parsed))
     }
-    var addMenuOpen by remember(path) { mutableStateOf(false) }
-    var lastPickerCommit by remember(path) { mutableStateOf<String?>(null) }
-    var showPicker by remember(path, if (!showActions) null else current) {
+    var addMenuOpen by remember(path, props.id, control.name) { mutableStateOf(false) }
+    var lastPickerCommit by remember(path, props.id, control.name) { mutableStateOf<String?>(null) }
+    var showPicker by remember(path, props.id, control.name, if (!showActions) null else current) {
         mutableStateOf(false)
     }
 
@@ -225,14 +226,17 @@ internal fun DurationControl(props: ComposeJsonFormsRendererProps, cupertino: Bo
         if (!stateProps.enabled || stateProps.readonly) dismissPicker()
     }
 
-    LaunchedEffect(current) {
-        if (!showActions && showPicker && current != lastPickerCommit) dismissPicker()
+    LaunchedEffect(stateProps.data, stateProps.dataProvided) {
+        if (showPicker && (observedData != stateProps.data ||
+                observedProvided != stateProps.dataProvided) && current != lastPickerCommit) dismissPicker()
         lastPickerCommit = null
         if (current != observedCurrent) {
             textDraft = current
             observedCurrent = current
             textDraftDirty = false
         }
+        observedData = stateProps.data
+        observedProvided = stateProps.dataProvided
     }
 
     fun pending(): DurationParts? {
@@ -243,6 +247,7 @@ internal fun DurationControl(props: ComposeJsonFormsRendererProps, cupertino: Bo
     fun equivalent(parts: DurationParts): Boolean = parsed != null &&
         parsed.components() == parts.components() && (parsed.weeks ?: 0L) == (parts.weeks ?: 0L)
     fun commit(parts: DurationParts) {
+        if (!showPicker || !stateProps.enabled || stateProps.readonly) return
         val encoded = formatDuration(parts)
         lastPickerCommit = encoded
         props.dispatch(Actions.update(path = path, updater = { JsonPrimitive(encoded) }))
@@ -251,6 +256,7 @@ internal fun DurationControl(props: ComposeJsonFormsRendererProps, cupertino: Bo
         fields != (parsed ?: DurationParts()).components().map(Long::toString) ||
         weekText != (parsed?.weeks ?: 0L).toString()
     fun confirmPicker() {
+        if (!showPicker || !stateProps.enabled || stateProps.readonly) return
         if (pickerEdited()) {
             val selected = pending() ?: return
             if (editedInput || !equivalent(selected)) commit(selected)
@@ -426,9 +432,11 @@ internal fun DurationControl(props: ComposeJsonFormsRendererProps, cupertino: Bo
                 pickerFields()
                 if (showActions) Row(Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End) {
-                    val cancelText = (control.options["cancelLabel"] as? JsonPrimitive)?.contentOrNull
+                    val cancelText = (control.options["cancelLabel"] as? JsonPrimitive)
+                        ?.takeIf { it.isString }?.contentOrNull
                         ?: label("duration.cancel", "Cancel")
-                    val applyText = (control.options["okLabel"] as? JsonPrimitive)?.contentOrNull
+                    val applyText = (control.options["okLabel"] as? JsonPrimitive)
+                        ?.takeIf { it.isString }?.contentOrNull
                         ?: label("duration.ok", "Apply")
                     if (cupertino) {
                         CupertinoButton(onClick = ::dismissPicker,

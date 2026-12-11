@@ -42,7 +42,6 @@ import com.chobantonov.jsonfroms.core.testers.isBooleanControl
 import com.chobantonov.jsonfroms.core.testers.optionIs
 import com.chobantonov.jsonfroms.core.testers.rankWith
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.booleanOrNull
 
 val MaterialBooleanToggleControl: ComposeJsonFormsRenderer = ComposeJsonFormsRenderer { props ->
     MaterialBooleanToggleControl(props)
@@ -61,6 +60,7 @@ fun MaterialBooleanToggleControl(
     if (!controlProps.visible) {
         return
     }
+    com.chobantonov.jsonfroms.compose.ReportUnsupportedInputAdornments(props, "boolean")
 
     val appliedOptions = controlProps.config + controlProps.uischema.options
     val showUnfocusedDescription = strictControlBooleanOption(appliedOptions, "showUnfocusedDescription") == true

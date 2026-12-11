@@ -112,7 +112,9 @@ fun MaterialMixedRenderer(props: ComposeJsonFormsRendererProps) {
             } == true) pendingTypeChange = null
     }
     fun applyType(target: JsonSchemaType?, snapshot: JsonElement?, rootSnapshot: JsonElement) {
-        if (!interactive || data !== rootSnapshot || JsonPath.get(data, controlProps.path) !== snapshot) return
+        if (!interactive || data !== rootSnapshot || JsonPath.get(data, controlProps.path) !== snapshot) {
+            return
+        }
         if (target != null && target !in types) return
         if (isNumericMixedEditorSwitch(selected, target, snapshot)) {
             selected = target
@@ -373,10 +375,11 @@ private fun MaterialMixedTree(
                 Text(value, modifier = modifier, color = color, maxLines = maxLines,
                     overflow = TextOverflow.Ellipsis)
             },
-            input = { value, onChange, modifier, enabled, placeholder ->
+            input = { value, onChange, modifier, enabled, placeholder, leadingIcon, trailingIcon ->
                 OutlinedTextField(value = value, onValueChange = onChange, modifier = modifier,
                     enabled = enabled, singleLine = true,
-                    placeholder = placeholder?.let { { Text(it) } })
+                    placeholder = placeholder?.let { { Text(it) } },
+                    leadingIcon = leadingIcon, trailingIcon = trailingIcon)
             },
             action = { icon, label, tint, onClick ->
                 ActionTooltip(label) {

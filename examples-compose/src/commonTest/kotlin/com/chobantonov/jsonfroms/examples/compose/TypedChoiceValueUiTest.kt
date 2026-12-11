@@ -133,6 +133,8 @@ class TypedChoiceValueUiTest {
     @Test fun cupertinoOneOfRadioLocalFalseOverridesGlobalVertical() = radioOrientation(true, true, false, true, false)
     @Test fun materialRadioUsesNestedDefaultVertical() = radioOrientation(false, false, null, true, false)
     @Test fun cupertinoRadioUsesNestedDefaultVertical() = radioOrientation(true, false, null, true, false)
+    @Test fun materialRadioOrientationFollowsLiveOptions() = liveRadioOrientation(false)
+    @Test fun cupertinoRadioOrientationFollowsLiveOptions() = liveRadioOrientation(true)
     @Test fun materialEnumRadioShowsUnknownAndDistinguishesMissingNull() = unknownRadio(false, false)
     @Test fun cupertinoEnumRadioShowsUnknownAndDistinguishesMissingNull() = unknownRadio(true, false)
     @Test fun materialOneOfRadioShowsUnknownAndDistinguishesMissingNull() = unknownRadio(false, true)
@@ -337,6 +339,45 @@ class TypedChoiceValueUiTest {
         onAllNodes(radios)[1].performClick()
         waitForIdle()
         assertEquals(JsonPrimitive("blue"), data.jsonObject["choice"])
+    }
+
+    private fun liveRadioOrientation(cupertino: Boolean) = runComposeUiTest {
+        val schema = JsonSchema(Json.parseToJsonElement(
+            """{"type":"object","properties":{"choice":{"type":"string","enum":["red","blue"]}}}"""
+        ).jsonObject)
+        val data = Json.parseToJsonElement("""{"choice":"red"}""")
+        var globalVertical by mutableStateOf(false)
+        var localVertical by mutableStateOf<Boolean?>(null)
+        var changes = 0
+        setContent {
+            Box(Modifier.width(420.dp)) {
+                JsonForms(data = data, schema = schema,
+                    uischema = ControlElement("#/properties/choice", options =
+                        mapOf("format" to JsonPrimitive("radio")) +
+                            (localVertical?.let { mapOf("vertical" to JsonPrimitive(it)) } ?: emptyMap())),
+                    config = mapOf("jsonformsExtended" to mapOf("radio" to mapOf("vertical" to globalVertical))),
+                    renderers = if (cupertino) cupertinoRenderers else materialRenderers,
+                    onChange = { changes++ })
+            }
+        }
+        val radios = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
+        fun assertOrientation(vertical: Boolean) {
+            val bounds = onAllNodes(radios).fetchSemanticsNodes().map { it.boundsInRoot }
+            assertEquals(2, bounds.size)
+            if (vertical) assertTrue(bounds[1].top > bounds[0].top)
+            else assertTrue(kotlin.math.abs(bounds[1].top - bounds[0].top) < 2f)
+            onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription,
+                if (vertical) "Vertical choices" else "Horizontal choices"))
+                .fetchSemanticsNodes().also { assertEquals(1, it.size) }
+        }
+        assertOrientation(false)
+        runOnIdle { globalVertical = true }
+        assertOrientation(true)
+        runOnIdle { localVertical = false }
+        assertOrientation(false)
+        runOnIdle { localVertical = true; globalVertical = false }
+        assertOrientation(true)
+        assertEquals(0, changes)
     }
 
     private fun translatedCollision(cupertino: Boolean, radio: Boolean) = runComposeUiTest {

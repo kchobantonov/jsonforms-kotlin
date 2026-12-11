@@ -1,13 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { assertPinnedSpecPackage } from './spec-package-source.mjs';
+import { assertPinnedSpecPackage, specRoot } from './spec-package-source.mjs';
 
 const read = (path) => readFileSync(resolve(path), 'utf8');
 const json = (path) => JSON.parse(read(path));
 const inventory = json('docs/spec-source-inventory.json');
-const root = process.env.JSONFORMS_SPEC_ROOT ?? inventory.sourceRoot;
 assertPinnedSpecPackage();
-const source = (path) => json(`${root}/${path}`);
+const source = (path) => json(`${specRoot}/${path}`);
 const catalog = source('examples/catalog.json');
 const authoring = source('conformance/authoring.json');
 const behavior = source('conformance/behavior.json');
@@ -32,7 +31,7 @@ function collectProperties(value, pointer, schema) {
   }
 }
 for (const schema of schemaFiles) collectProperties(source(`schemas/${schema}`), '', schema);
-const sections = read(`${root}/docs/spec.md`).split('\n')
+const sections = read(`${specRoot}/docs/spec.md`).split('\n')
   .map((text, index) => ({ line: index + 1, text }))
   .filter(({ text }) => /^## (?:[1-9]|[12][0-9]|30)(?:\.|\s)/.test(text));
 const expected = {

@@ -17,6 +17,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -35,13 +36,17 @@ import com.chobantonov.jsonfroms.compose.JsonForms
 import com.chobantonov.jsonfroms.core.models.JsonSchema
 import com.chobantonov.jsonfroms.core.models.ListWithDetailElement
 import com.chobantonov.jsonfroms.core.store.JsonFormsI18nState
+import com.chobantonov.jsonfroms.core.store.CombinedValidityStatus
 import com.chobantonov.jsonfroms.cupertino.renderers.cupertinoRenderers
 import com.chobantonov.jsonfroms.material.renderers.materialRenderers
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 
 @OptIn(ExperimentalTestApi::class)
@@ -54,6 +59,196 @@ class ListDetailSplitterUiTest {
     @Test fun cupertinoListScrollKeepsSelectedDetail() = scrollKeepsDetail(true)
     @Test fun materialPageDownKeepsSelectedDetail() = scrollKeepsDetail(false, ScrollInput.Keyboard)
     @Test fun cupertinoPageDownKeepsSelectedDetail() = scrollKeepsDetail(true, ScrollInput.Keyboard)
+    @Test fun materialResizePreservesPendingDetailEdit() = pendingEditThroughResize(false)
+    @Test fun cupertinoResizePreservesPendingDetailEdit() = pendingEditThroughResize(true)
+    @Test fun materialHostReplacementClearsStaleSameValueDetailDraft() = sameValueHostReplacement(false)
+    @Test fun cupertinoHostReplacementClearsStaleSameValueDetailDraft() = sameValueHostReplacement(true)
+    @Test fun materialResizeKeepsSelectedValidation() = validationThroughResize(false)
+    @Test fun cupertinoResizeKeepsSelectedValidation() = validationThroughResize(true)
+    @Test fun materialExternalReorderOfEqualValuesKeepsLogicalDetail() = equalValueReorder(false)
+    @Test fun cupertinoExternalReorderOfEqualValuesKeepsLogicalDetail() = equalValueReorder(true)
+
+    private fun equalValueReorder(cupertino: Boolean) = runComposeUiTest {
+        val schema = JsonSchema(Json.parseToJsonElement(
+            """{"type":"object","properties":{"rows":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"qty":{"type":"integer"}}}}}}"""
+        ).jsonObject)
+        var data by mutableStateOf(Json.parseToJsonElement(
+            """{"rows":[{"name":"Ada","qty":2},{"name":"Bob","qty":2}]}"""
+        ))
+        var validity: CombinedValidityStatus? by mutableStateOf(null)
+        var changes = 0
+        setContent {
+            JsonForms(data = data, schema = schema,
+                uischema = ListWithDetailElement("#/properties/rows", options = mapOf(
+                    "elementLabelProp" to JsonPrimitive("name"),
+                    "detail" to Json.parseToJsonElement(
+                        """{"type":"Control","scope":"#/properties/qty"}"""
+                    ),
+                )),
+                renderers = if (cupertino) cupertinoRenderers else materialRenderers,
+                onChange = { data = it.data; changes++ },
+                onValidityChange = { validity = it.status })
+        }
+        onNodeWithText("Bob").performClick()
+        onAllNodes(hasSetTextAction()).onFirst().performTextReplacement("-")
+        runOnIdle { assertEquals(CombinedValidityStatus.Pending, validity) }
+        runOnIdle {
+            val rows = data.jsonObject.getValue("rows").jsonArray
+            data = JsonObject(data.jsonObject + ("rows" to JsonArray(listOf(rows[1], rows[0]))))
+        }
+        onAllNodes(hasSetTextAction()).onFirst().assertTextContains("2")
+        runOnIdle {
+            assertEquals(CombinedValidityStatus.Valid, validity)
+            assertEquals(0, changes)
+        }
+        onAllNodes(hasSetTextAction()).onFirst().performTextReplacement("5")
+        runOnIdle {
+            assertEquals(Json.parseToJsonElement(
+                """{"rows":[{"name":"Bob","qty":5},{"name":"Ada","qty":2}]}"""), data)
+            assertEquals(1, changes)
+        }
+    }
+
+    private fun validationThroughResize(cupertino: Boolean) = runComposeUiTest {
+        val schema = JsonSchema(Json.parseToJsonElement(
+            """{"type":"object","properties":{"rows":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"qty":{"type":"integer","minimum":3}}}}}}"""
+        ).jsonObject)
+        val data = Json.parseToJsonElement(
+            """{"rows":[{"name":"Ada","qty":3},{"name":"Bob","qty":2}]}"""
+        )
+        var validity: CombinedValidityStatus? by mutableStateOf(null)
+        var changes = 0
+        setContent {
+            JsonForms(data = data, schema = schema,
+                uischema = ListWithDetailElement("#/properties/rows", options = mapOf(
+                    "elementLabelProp" to JsonPrimitive("name"),
+                    "showValidationIndicatorCount" to JsonPrimitive(true),
+                    "detail" to Json.parseToJsonElement(
+                        """{"type":"Control","scope":"#/properties/qty"}"""
+                    ),
+                )),
+                renderers = if (cupertino) cupertinoRenderers else materialRenderers,
+                onChange = { changes++ },
+                onValidityChange = { validity = it.status })
+        }
+        onNodeWithText("Bob").performClick()
+        onNodeWithContentDescription("1 error").assertExists()
+        runOnIdle {
+            assertEquals(CombinedValidityStatus.Invalid, validity)
+            assertEquals(0, changes)
+        }
+        onNodeWithTag("list-detail-splitter")
+            .performSemanticsAction(SemanticsActions.SetProgress) { it(0.55f) }
+        onNodeWithContentDescription("1 error").assertExists()
+        onAllNodes(hasSetTextAction()).onFirst().assertTextContains("2")
+        runOnIdle {
+            assertEquals(CombinedValidityStatus.Invalid, validity)
+            assertEquals(0, changes)
+        }
+    }
+
+    private fun sameValueHostReplacement(cupertino: Boolean) = runComposeUiTest {
+        val schema = JsonSchema(Json.parseToJsonElement(
+            """{"type":"object","properties":{"rows":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"qty":{"type":"integer"}}}}}}"""
+        ).jsonObject)
+        var data by mutableStateOf(Json.parseToJsonElement(
+            """{"rows":[{"name":"Ada","qty":1},{"name":"Bob","qty":2}]}"""
+        ))
+        var validity: CombinedValidityStatus? by mutableStateOf(null)
+        var changes = 0
+        setContent {
+            JsonForms(data = data, schema = schema,
+                uischema = ListWithDetailElement("#/properties/rows", options = mapOf(
+                    "elementLabelProp" to JsonPrimitive("name"),
+                    "detail" to Json.parseToJsonElement(
+                        """{"type":"Control","scope":"#/properties/qty"}"""
+                    ),
+                )),
+                renderers = if (cupertino) cupertinoRenderers else materialRenderers,
+                onChange = { data = it.data; changes++ },
+                onValidityChange = { validity = it.status })
+        }
+        onNodeWithText("Bob").performClick()
+        onAllNodes(hasSetTextAction()).onFirst().performTextReplacement("-")
+        runOnIdle { assertEquals(CombinedValidityStatus.Pending, validity) }
+        runOnIdle {
+            val rows = data.jsonObject.getValue("rows").jsonArray
+            data = JsonObject(data.jsonObject + ("rows" to JsonArray(listOf(
+                rows[0], Json.parseToJsonElement("""{"name":"Carl","qty":2}"""),
+            ))))
+        }
+        onAllNodes(hasSetTextAction()).onFirst().assertTextContains("2")
+        runOnIdle {
+            assertEquals(CombinedValidityStatus.Valid, validity)
+            assertEquals(0, changes)
+        }
+        onAllNodes(hasSetTextAction()).onFirst().performTextReplacement("5")
+        runOnIdle {
+            assertEquals(Json.parseToJsonElement(
+                """{"rows":[{"name":"Ada","qty":1},{"name":"Carl","qty":5}]}"""), data)
+            assertEquals(1, changes)
+        }
+    }
+
+    private fun pendingEditThroughResize(cupertino: Boolean) = runComposeUiTest {
+        val schema = JsonSchema(Json.parseToJsonElement(
+            """{"type":"object","properties":{"rows":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"qty":{"type":"integer"}}}}}}"""
+        ).jsonObject)
+        var data by mutableStateOf(Json.parseToJsonElement(
+            """{"rows":[{"name":"Ada","qty":1},{"name":"Bob","qty":2}]}"""
+        ))
+        var validity: CombinedValidityStatus? by mutableStateOf(null)
+        var changes = 0
+        setContent {
+            Box(Modifier.width(900.dp)) {
+                JsonForms(data = data, schema = schema,
+                    uischema = ListWithDetailElement("#/properties/rows", options = mapOf(
+                        "elementLabelProp" to JsonPrimitive("name"),
+                        "detail" to Json.parseToJsonElement(
+                            """{"type":"Control","scope":"#/properties/qty"}"""
+                        ),
+                    )),
+                    renderers = if (cupertino) cupertinoRenderers else materialRenderers,
+                    onChange = { data = it.data; changes++ },
+                    onValidityChange = { validity = it.status })
+            }
+        }
+        onNodeWithText("Bob").performClick()
+        val field = onAllNodes(hasSetTextAction()).onFirst()
+        field.performTextReplacement("-")
+        runOnIdle {
+            assertEquals(CombinedValidityStatus.Pending, validity)
+            assertEquals(0, changes)
+        }
+        val listPane = onNodeWithTag("list-detail-list-pane")
+        val widthBefore = listPane.fetchSemanticsNode().boundsInRoot.width
+        onNodeWithTag("list-detail-splitter")
+            .performSemanticsAction(SemanticsActions.SetProgress) { it(0.55f) }
+        assertTrue(listPane.fetchSemanticsNode().boundsInRoot.width > widthBefore + 100f)
+        field.assertTextContains("-")
+        runOnIdle {
+            assertEquals(CombinedValidityStatus.Pending, validity)
+            assertEquals(0, changes)
+        }
+        runOnIdle {
+            val rows = data.jsonObject.getValue("rows").jsonArray
+            data = JsonObject(data.jsonObject + ("rows" to JsonArray(listOf(
+                Json.parseToJsonElement("""{"name":"Ada","qty":4}"""), rows[1],
+            ))))
+        }
+        field.assertTextContains("-")
+        runOnIdle {
+            assertEquals(CombinedValidityStatus.Pending, validity)
+            assertEquals(0, changes)
+        }
+        field.performTextReplacement("3")
+        runOnIdle {
+            assertEquals(CombinedValidityStatus.Valid, validity)
+            assertEquals(Json.parseToJsonElement(
+                """{"rows":[{"name":"Ada","qty":4},{"name":"Bob","qty":3}]}"""), data)
+            assertEquals(1, changes)
+        }
+    }
 
     internal fun wheelKeepsDetail(cupertino: Boolean) = scrollKeepsDetail(cupertino, ScrollInput.MouseWheel)
 

@@ -54,6 +54,7 @@ import com.chobantonov.jsonfroms.core.util.JsonPath
 import com.chobantonov.jsonfroms.core.util.Resolve
 import com.chobantonov.jsonfroms.core.testers.isControl
 import com.chobantonov.jsonfroms.core.validation.ErrorObject
+import com.chobantonov.jsonfroms.core.validation.validatorProfileDiagnostics
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
@@ -202,6 +203,7 @@ class JsonFormsComposeController(
     private var nextOwnedRequestVersion = 0L
     private data class OwnedRequest(val version: Long, val targetPath: String)
     private var activeOwnedRequests: Map<String, OwnedRequest> = emptyMap()
+    private var pendingEditPaths: Map<String, String> = emptyMap()
 
     var combinedValidity by mutableStateOf(getCombinedValidity(state, ownedErrors))
         private set
@@ -243,11 +245,14 @@ class JsonFormsComposeController(
 
     fun clearAdditionalErrors(ownerId: String) {
         activeOwnedRequests = activeOwnedRequests - ownerId
+        pendingEditPaths = pendingEditPaths - ownerId
         updateOwnedErrors(ownedErrors.clear(ownerId))
     }
 
-    fun setAdditionalErrorsPending(ownerId: String, pending: Boolean) {
+    fun setAdditionalErrorsPending(ownerId: String, pending: Boolean, targetPath: String? = null) {
         if (!pending) activeOwnedRequests = activeOwnedRequests - ownerId
+        pendingEditPaths = if (pending && targetPath != null) pendingEditPaths + (ownerId to targetPath)
+            else pendingEditPaths - ownerId
         updateOwnedErrors(ownedErrors.setPending(ownerId, pending))
     }
 
@@ -336,12 +341,17 @@ class JsonFormsComposeController(
         // validation/recomposition pass and visible text flicker on JS.
         val currentCore = state.jsonforms.core
         val incomingCore = newState.jsonforms.core as JsonFormsCoreState
-        val subjectChanged = currentCore.data != incomingCore.data ||
-            currentCore.schema != incomingCore.schema
+        val schemaChanged = currentCore.schema != incomingCore.schema
+        val subjectChanged = currentCore.data != incomingCore.data || schemaChanged
         if (subjectChanged) hostSubjectVersion++
         ownedErrors = if (subjectChanged) {
             activeOwnedRequests = emptyMap()
-            OwnedAdditionalErrorStore(hostErrors = incomingCore.additionalErrors)
+            pendingEditPaths = if (schemaChanged) emptyMap() else pendingEditPaths.filterValues { path ->
+                JsonPath.get(currentCore.data, path) == JsonPath.get(incomingCore.data, path)
+            }
+            pendingEditPaths.keys.fold(OwnedAdditionalErrorStore(hostErrors = incomingCore.additionalErrors)) {
+                store, ownerId -> store.setPending(ownerId, true)
+            }
         } else {
             ownedErrors.replaceHost(incomingCore.additionalErrors)
         }
@@ -446,13 +456,13 @@ fun useJsonForms(): JsonFormsComposeContext = LocalJsonFormsContext.current
 
 /** A renderer-owned pending edit blocks a valid result until the edit is committed or discarded. */
 @Composable
-fun rememberPendingEditOwner(ownerId: String): (Boolean) -> Unit {
+fun rememberPendingEditOwner(ownerId: String, targetPath: String? = null): (Boolean) -> Unit {
     val controller = useJsonForms().controller
     DisposableEffect(controller, ownerId) {
         onDispose { controller.clearAdditionalErrors(ownerId) }
     }
-    return remember(controller, ownerId) {
-        { pending: Boolean -> controller.setAdditionalErrorsPending(ownerId, pending) }
+    return remember(controller, ownerId, targetPath) {
+        { pending: Boolean -> controller.setAdditionalErrorsPending(ownerId, pending, targetPath) }
     }
 }
 
@@ -499,6 +509,10 @@ fun JsonForms(
 ) {
     val schemaToUse = remember(schema, data) {
         schema ?: Generate.jsonSchema(data)
+    }
+    val validatorReporter = config[UiDiagnosticReporterConfigKey] as? UiDiagnosticReporter
+    LaunchedEffect(validatorReporter, schemaToUse) {
+        if (validatorReporter != null) validatorProfileDiagnostics(schemaToUse).forEach(validatorReporter::report)
     }
     val uiSchemaToUse = remember(uischema, schemaToUse) {
         uischema ?: Generate.uiSchema(schemaToUse, rootSchema = schemaToUse)

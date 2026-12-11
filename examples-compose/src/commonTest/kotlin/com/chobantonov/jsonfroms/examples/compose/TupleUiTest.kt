@@ -12,8 +12,10 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.semantics.SemanticsActions
 import com.chobantonov.jsonfroms.compose.JsonForms
 import com.chobantonov.jsonfroms.core.mappers.TupleDiagnostic
 import com.chobantonov.jsonfroms.core.mappers.TupleDiagnosticReporter
@@ -40,6 +42,104 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class TupleUiTest {
+    @Test fun materialFixedDateClearKeepsLaterPosition() = formattedStringClear(false, false, "date", "2024-01-02")
+    @Test fun cupertinoFixedDateClearKeepsLaterPosition() = formattedStringClear(true, false, "date", "2024-01-02")
+    @Test fun materialTailDateClearKeepsLaterPosition() = formattedStringClear(false, true, "date", "2024-01-02")
+    @Test fun cupertinoTailDateClearKeepsLaterPosition() = formattedStringClear(true, true, "date", "2024-01-02")
+    @Test fun materialFixedTimeClearKeepsLaterPosition() = formattedStringClear(false, false, "time", "09:30:00")
+    @Test fun cupertinoFixedTimeClearKeepsLaterPosition() = formattedStringClear(true, false, "time", "09:30:00")
+    @Test fun materialTailTimeClearKeepsLaterPosition() = formattedStringClear(false, true, "time", "09:30:00")
+    @Test fun cupertinoTailTimeClearKeepsLaterPosition() = formattedStringClear(true, true, "time", "09:30:00")
+    @Test fun materialFixedDateTimeClearKeepsLaterPosition() = formattedStringClear(false, false, "date-time", "2024-01-02T09:30:00Z")
+    @Test fun cupertinoFixedDateTimeClearKeepsLaterPosition() = formattedStringClear(true, false, "date-time", "2024-01-02T09:30:00Z")
+    @Test fun materialTailDateTimeClearKeepsLaterPosition() = formattedStringClear(false, true, "date-time", "2024-01-02T09:30:00Z")
+    @Test fun cupertinoTailDateTimeClearKeepsLaterPosition() = formattedStringClear(true, true, "date-time", "2024-01-02T09:30:00Z")
+    @Test fun materialFixedPasswordClearKeepsLaterPosition() = formattedStringClear(false, false, "password", "secret")
+    @Test fun cupertinoFixedPasswordClearKeepsLaterPosition() = formattedStringClear(true, false, "password", "secret")
+    @Test fun materialTailPasswordClearKeepsLaterPosition() = formattedStringClear(false, true, "password", "secret")
+    @Test fun cupertinoTailPasswordClearKeepsLaterPosition() = formattedStringClear(true, true, "password", "secret")
+    @Test fun materialFixedDateClearActionKeepsLaterPosition() = formattedStringClear(false, false, "date", "2024-01-02", true)
+    @Test fun cupertinoFixedDateClearActionKeepsLaterPosition() = formattedStringClear(true, false, "date", "2024-01-02", true)
+    @Test fun materialTailDateClearActionKeepsLaterPosition() = formattedStringClear(false, true, "date", "2024-01-02", true)
+    @Test fun cupertinoTailDateClearActionKeepsLaterPosition() = formattedStringClear(true, true, "date", "2024-01-02", true)
+    @Test fun materialFixedTimeClearActionKeepsLaterPosition() = formattedStringClear(false, false, "time", "09:30:00", true)
+    @Test fun cupertinoFixedTimeClearActionKeepsLaterPosition() = formattedStringClear(true, false, "time", "09:30:00", true)
+    @Test fun materialTailTimeClearActionKeepsLaterPosition() = formattedStringClear(false, true, "time", "09:30:00", true)
+    @Test fun cupertinoTailTimeClearActionKeepsLaterPosition() = formattedStringClear(true, true, "time", "09:30:00", true)
+    @Test fun materialFixedDateTimeClearActionKeepsLaterPosition() = formattedStringClear(false, false, "date-time", "2024-01-02T09:30:00Z", true)
+    @Test fun cupertinoFixedDateTimeClearActionKeepsLaterPosition() = formattedStringClear(true, false, "date-time", "2024-01-02T09:30:00Z", true)
+    @Test fun materialTailDateTimeClearActionKeepsLaterPosition() = formattedStringClear(false, true, "date-time", "2024-01-02T09:30:00Z", true)
+    @Test fun cupertinoTailDateTimeClearActionKeepsLaterPosition() = formattedStringClear(true, true, "date-time", "2024-01-02T09:30:00Z", true)
+    @Test fun materialFixedPasswordClearActionKeepsLaterPosition() = formattedStringClear(false, false, "password", "secret", true)
+    @Test fun cupertinoFixedPasswordClearActionKeepsLaterPosition() = formattedStringClear(true, false, "password", "secret", true)
+    @Test fun materialTailPasswordClearActionKeepsLaterPosition() = formattedStringClear(false, true, "password", "secret", true)
+    @Test fun cupertinoTailPasswordClearActionKeepsLaterPosition() = formattedStringClear(true, true, "password", "secret", true)
+
+    private fun formattedStringClear(cupertino: Boolean, tail: Boolean, format: String, value: String,
+                                     viaClearAction: Boolean = false) =
+        runComposeUiTest {
+            val formatted = """{"type":"string","format":"$format"}"""
+            val schema = JsonSchema(Json.parseToJsonElement(if (tail)
+                """{"type":"array","prefixItems":[{"type":"boolean"}],"items":$formatted}"""
+            else
+                """{"type":"array","prefixItems":[$formatted,{"type":"string"}],"items":false}"""
+            ).jsonObject)
+            var data by mutableStateOf(Json.parseToJsonElement(if (tail)
+                """[true,"$value","later"]""" else """["$value","later"]"""))
+            var writes = 0
+            setContent {
+                JsonForms(data = data, schema = schema, uischema = ControlElement("#"),
+                    renderers = if (cupertino) cupertinoRenderers else materialRenderers,
+                    onChange = { data = it.data; writes++ })
+            }
+            val field = onAllNodes(hasSetTextAction()).onFirst()
+            if (viaClearAction) {
+                field.performSemanticsAction(SemanticsActions.RequestFocus) { it() }
+                onNodeWithContentDescription("Clear value").performClick()
+            } else field.performTextReplacement("")
+            runOnIdle {
+                assertEquals(Json.parseToJsonElement(if (tail)
+                    """[true,"","later"]""" else """["","later"]"""), data)
+                assertEquals(1, writes)
+            }
+        }
+
+    @Test fun materialFixedStringClearKeepsLaterPosition() = stringPositionClear(false, false)
+    @Test fun cupertinoFixedStringClearKeepsLaterPosition() = stringPositionClear(true, false)
+    @Test fun materialTailStringClearKeepsLaterPosition() = stringPositionClear(false, true)
+    @Test fun cupertinoTailStringClearKeepsLaterPosition() = stringPositionClear(true, true)
+    @Test fun materialFixedStringClearActionKeepsLaterPosition() = stringPositionClear(false, false, true)
+    @Test fun cupertinoFixedStringClearActionKeepsLaterPosition() = stringPositionClear(true, false, true)
+    @Test fun materialTailStringClearActionKeepsLaterPosition() = stringPositionClear(false, true, true)
+    @Test fun cupertinoTailStringClearActionKeepsLaterPosition() = stringPositionClear(true, true, true)
+
+    private fun stringPositionClear(cupertino: Boolean, tail: Boolean,
+                                    viaClearAction: Boolean = false) = runComposeUiTest {
+        val schema = JsonSchema(Json.parseToJsonElement(if (tail)
+            """{"type":"array","prefixItems":[{"type":"boolean"}],"items":{"type":"string"}}"""
+        else
+            """{"type":"array","prefixItems":[{"type":"string"},{"type":"string"}],"items":false}"""
+        ).jsonObject)
+        var data by mutableStateOf(Json.parseToJsonElement(if (tail)
+            """[true,"Ada","later"]""" else """["Ada","later"]"""))
+        var writes = 0
+        setContent {
+            JsonForms(data = data, schema = schema, uischema = ControlElement("#"),
+                renderers = if (cupertino) cupertinoRenderers else materialRenderers,
+                onChange = { data = it.data; writes++ })
+        }
+        val field = onAllNodes(hasSetTextAction()).onFirst()
+        if (viaClearAction) {
+            field.performClick()
+            onNodeWithContentDescription("Clear value").performClick()
+        } else field.performTextReplacement("")
+        runOnIdle {
+            assertEquals(Json.parseToJsonElement(if (tail)
+                """[true,"","later"]""" else """["","later"]"""), data)
+            assertEquals(1, writes)
+        }
+    }
+
     @Test fun materialTupleUsesBuiltInBulgarianValidationLabel() = builtInValidationLabel(false)
     @Test fun cupertinoTupleUsesBuiltInBulgarianValidationLabel() = builtInValidationLabel(true)
 

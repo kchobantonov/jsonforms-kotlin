@@ -51,7 +51,6 @@ import com.chobantonov.jsonfroms.core.util.buildSliderPositions
 import com.chobantonov.jsonfroms.core.util.JsonPath
 import com.chobantonov.jsonfroms.material.renderers.ActionTooltip
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.doubleOrNull
 import kotlin.math.roundToInt
 

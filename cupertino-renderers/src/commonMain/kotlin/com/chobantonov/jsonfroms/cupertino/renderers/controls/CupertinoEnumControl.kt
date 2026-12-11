@@ -89,9 +89,7 @@ import com.chobantonov.jsonfroms.core.util.resolveAutocomplete
 import com.slapps.cupertino.CupertinoDropdownMenu
 import com.slapps.cupertino.ExperimentalCupertinoApi
 import com.slapps.cupertino.MenuPickerAction
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.JsonNull
-import kotlinx.serialization.json.booleanOrNull
 
 val CupertinoEnumControl = ComposeJsonFormsRenderer { CupertinoEnumControl(it) }
 
@@ -320,7 +318,7 @@ private fun CupertinoSearchableSelectControl(
     var observedData by remember(stateProps.path) { mutableStateOf(stateProps.data) }
     var observedText by remember(stateProps.path) { mutableStateOf(committedText) }
     var expanded by remember(stateProps.path) { mutableStateOf(false) }
-    val setPending = rememberPendingEditOwner("cupertino-enum:${stateProps.path}:${stateProps.id}")
+    val setPending = rememberPendingEditOwner("cupertino-enum:${stateProps.path}:${stateProps.id}", stateProps.path)
     LaunchedEffect(stateProps.data, committedText) {
         if (stateProps.data != observedData || committedText != observedText) {
             query = committedText

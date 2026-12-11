@@ -52,6 +52,15 @@ class MixedTest {
     }
 
     @Test
+    fun `an explicit empty schema offers every JSON editor type`() {
+        val unconstrained = buildJsonSchema { }
+        assertEquals(JsonSchemaType.entries, mixedSchemaTypes(unconstrained))
+        for (type in JsonSchemaType.entries) {
+            assertEquals(JsonSchemaTypeValue.Single(type), concreteMixedSchema(unconstrained, type).typeValue)
+        }
+    }
+
+    @Test
     fun `detects JSON data types`() {
         assertEquals(JsonSchemaType.Null, jsonDataType(JsonNull))
         assertEquals(JsonSchemaType.Object, jsonDataType(JsonObject(emptyMap())))

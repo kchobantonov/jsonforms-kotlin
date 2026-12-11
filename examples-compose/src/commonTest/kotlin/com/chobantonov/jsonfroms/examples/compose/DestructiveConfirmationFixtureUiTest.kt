@@ -264,7 +264,8 @@ class DestructiveConfirmationFixtureUiTest {
         val title = entries.getValue("confirm.delete.title")
         val decline = entries.getValue("confirm.decline")
         val accept = entries.getValue("confirm.accept")
-        onAllNodes(hasContentDescription("Delete item")).onFirst().performClick()
+        val deleteLabel = if (bulgarian) "Изтрий елемент" else "Delete item"
+        onAllNodes(hasContentDescription(deleteLabel)).onFirst().performClick()
         if (field == "quietLines") {
             onNodeWithText(title).assertDoesNotExist()
         } else {
@@ -274,7 +275,7 @@ class DestructiveConfirmationFixtureUiTest {
                 assertEquals(fixture.data, data)
                 assertEquals(0, changes)
             }
-            onAllNodes(hasContentDescription("Delete item")).onFirst().performClick()
+            onAllNodes(hasContentDescription(deleteLabel)).onFirst().performClick()
             onNodeWithText(accept).performClick()
         }
         runOnIdle {

@@ -21,6 +21,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class MixedTreeFamilyUiTest {
@@ -41,9 +42,22 @@ class MixedTreeFamilyUiTest {
                 renderers = if (cupertino) cupertinoRenderers else materialRenderers,
                 onChange = { data = it.data; writes++ })
         }
+        val field = onNodeWithTag("mixed-tree-search-field").fetchSemanticsNode().boundsInRoot
+        val outline = if (cupertino) onNodeWithTag("mixed-tree-search-outline", useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot else field
+        val icon = onNodeWithTag("mixed-tree-search-icon", useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot
+        assertTrue(icon.left >= outline.left && icon.right <= outline.right &&
+            icon.top >= outline.top && icon.bottom <= outline.bottom,
+            "Search icon $icon is outside search outline $outline")
         onNodeWithTag("mixed-tree-row-value.other").assertExists()
         onAllNodes(hasSetTextAction()).onFirst().performTextReplacement("child")
         onNodeWithTag("mixed-tree-row-value.other").assertDoesNotExist()
+        val clear = onNodeWithTag("mixed-tree-search-clear-slot", useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot
+        assertTrue(clear.left >= outline.left && clear.right <= outline.right &&
+            clear.top >= outline.top && clear.bottom <= outline.bottom,
+            "Clear action $clear is outside search outline $outline")
         runOnIdle { assertEquals(original, data); assertEquals(0, writes) }
         onNodeWithContentDescription("Clear search").performClick()
         onNodeWithTag("mixed-tree-row-value.other").assertExists()

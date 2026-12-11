@@ -35,6 +35,13 @@ data class TupleSchema(
     }
 }
 
+/** A cleared numeric tuple field may store null only when its position declares it. */
+fun JsonSchema.allowsNullableNumericTupleValue(): Boolean =
+    (typeValue as? JsonSchemaTypeValue.Multiple)?.values?.let { types ->
+        JsonSchemaType.Null in types &&
+            (JsonSchemaType.Integer in types || JsonSchemaType.Number in types)
+    } == true
+
 const val TupleDiagnosticReporterConfigKey = "tupleDiagnosticReporter"
 
 data class TupleDiagnostic(val code: String, val path: String, val scope: String? = null)

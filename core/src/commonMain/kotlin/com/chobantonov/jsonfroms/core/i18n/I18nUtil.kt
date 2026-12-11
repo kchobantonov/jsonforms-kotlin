@@ -1,7 +1,6 @@
 package com.chobantonov.jsonfroms.core.i18n
 
 import com.chobantonov.jsonfroms.core.models.CategoryElement
-import com.chobantonov.jsonfroms.core.models.ControlElement
 import com.chobantonov.jsonfroms.core.models.GroupElement
 import com.chobantonov.jsonfroms.core.models.Internationalizable
 import com.chobantonov.jsonfroms.core.models.JsonSchema

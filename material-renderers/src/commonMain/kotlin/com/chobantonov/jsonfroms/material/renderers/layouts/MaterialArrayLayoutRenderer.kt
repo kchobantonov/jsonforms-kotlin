@@ -3,6 +3,8 @@ package com.chobantonov.jsonfroms.material.renderers.layouts
 import com.chobantonov.jsonfroms.core.i18n.translateConfirmationText
 
 import com.chobantonov.jsonfroms.core.i18n.translateArrayValidationIndicator
+import com.chobantonov.jsonfroms.core.i18n.translateArrayEmptyState
+import com.chobantonov.jsonfroms.core.i18n.translateControlRequired
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
@@ -52,6 +54,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.chobantonov.jsonfroms.compose.ComposeJsonFormsRenderer
@@ -60,9 +63,9 @@ import com.chobantonov.jsonfroms.compose.JsonFormsDispatchRenderer
 import com.chobantonov.jsonfroms.compose.JsonFormsItemScope
 import com.chobantonov.jsonfroms.compose.useJsonForms
 import com.chobantonov.jsonfroms.material.renderers.ActionTooltip
-import com.chobantonov.jsonfroms.material.renderers.translatedActionText
-import com.chobantonov.jsonfroms.material.renderers.translatedText
+import com.chobantonov.jsonfroms.material.renderers.translatedArrayActionText
 import com.chobantonov.jsonfroms.material.renderers.complex.arrayRendererLocaleBundles
+import com.chobantonov.jsonfroms.material.renderers.complex.LocalRecursiveTreeChildLinks
 import com.chobantonov.jsonfroms.core.actions.UpdateAction
 import com.chobantonov.jsonfroms.core.i18n.translateRendererText
 import com.chobantonov.jsonfroms.core.i18n.defaultErrorTranslator
@@ -155,6 +158,8 @@ fun MaterialArrayLayoutRenderer(
         },
     )
     if (!stateProps.visible) return
+    val treeLinks = LocalRecursiveTreeChildLinks.current
+        ?.takeIf { it.collectionPath == stateProps.path }
 
     val storedValue = Resolve.data(props.state.jsonforms.core.data, stateProps.path)
     val items = (storedValue as? JsonArray).orEmpty()
@@ -210,25 +215,25 @@ fun MaterialArrayLayoutRenderer(
     val translator = props.state.jsonforms.i18n.translate
     val prefix = stateProps.i18nKeyPrefix
     val values = mapOf("label" to stateProps.label)
-    val addText = translatedActionText(
-        translator, prefix, "addTooltip", "addAriaLabel", "Add item", values = values,
+    val addText = translatedArrayActionText(
+        props.state.jsonforms.i18n, prefix, "addTooltip", "addAriaLabel", "Add item", values = values,
     )
-    val upText = translatedActionText(
-        translator, prefix, "up", "upAriaLabel", "Move up", values = values,
+    val upText = translatedArrayActionText(
+        props.state.jsonforms.i18n, prefix, "up", "upAriaLabel", "Move up", values = values,
     )
-    val downText = translatedActionText(
-        translator, prefix, "down", "downAriaLabel", "Move down", values = values,
+    val downText = translatedArrayActionText(
+        props.state.jsonforms.i18n, prefix, "down", "downAriaLabel", "Move down", values = values,
     )
-    val removeText = translatedActionText(
-        translator, prefix, "removeTooltip", "removeAriaLabel", "Delete", "Delete item", values,
+    val removeText = translatedArrayActionText(
+        props.state.jsonforms.i18n, prefix, "removeTooltip", "removeAriaLabel", "Delete", "Delete item", values,
     )
-    val expandText = translatedActionText(
-        translator, prefix, "expandTooltip", "expandAriaLabel", "Expand item", values = values,
+    val expandText = translatedArrayActionText(
+        props.state.jsonforms.i18n, prefix, "expandTooltip", "expandAriaLabel", "Expand item", values = values,
     )
-    val collapseText = translatedActionText(
-        translator, prefix, "collapseTooltip", "collapseAriaLabel", "Collapse item", values = values,
+    val collapseText = translatedArrayActionText(
+        props.state.jsonforms.i18n, prefix, "collapseTooltip", "collapseAriaLabel", "Collapse item", values = values,
     )
-    val noDataText = translatedText(translator, prefix, "noDataMessage", "No data", values)
+    val noDataText = translateArrayEmptyState(props.state.jsonforms.i18n, prefix, values = values)
 
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -249,7 +254,7 @@ fun MaterialArrayLayoutRenderer(
                             text = computeLabel(
                                 stateProps.label,
                                 stateProps.required,
-                                stateProps.config["hideRequiredAsterisk"] as? Boolean ?: false,
+                                control.booleanOption("hideRequiredAsterisk", stateProps.config),
                             ),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
@@ -290,6 +295,10 @@ fun MaterialArrayLayoutRenderer(
                 ActionTooltip(addText.tooltip) {
                     FilledIconButton(
                         enabled = canAdd,
+                        modifier = Modifier.semantics {
+                            if (stateProps.required)
+                                stateDescription = translateControlRequired(props.state.jsonforms.i18n)
+                        },
                         onClick = {
                             if (!canAdd) return@FilledIconButton
                             if (!collapseNewItems) expandedIndex = items.size
@@ -327,7 +336,12 @@ fun MaterialArrayLayoutRenderer(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable { expandedIndex = if (isExpanded) null else index }
+                                .then(if (treeLinks != null)
+                                    Modifier.testTag("recursive-tree-child-link-$index") else Modifier)
+                                .clickable {
+                                    if (treeLinks != null) treeLinks.select(itemPath)
+                                    else expandedIndex = if (isExpanded) null else index
+                                }
                                 .padding(12.dp),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -335,7 +349,9 @@ fun MaterialArrayLayoutRenderer(
                             if (!hideAvatar) ItemNumberAvatar(index + 1)
                             Text(
                                 modifier = Modifier.weight(1f),
-                                text = computeChildLabel(item, index, childLabelProp),
+                                text = if (treeLinks == null) computeChildLabel(item, index, childLabelProp)
+                                    else ((item as? JsonObject)?.get(treeLinks.labelProperty) as? JsonPrimitive)
+                                        ?.contentOrNull?.takeIf(String::isNotBlank) ?: (index + 1).toString(),
                                 style = MaterialTheme.typography.titleSmall,
                             )
                             if (itemErrors.isNotEmpty() && validationOptions.showIndicator) {
@@ -392,16 +408,18 @@ fun MaterialArrayLayoutRenderer(
                                     Icon(DeleteIcon, contentDescription = removeText.ariaLabel)
                                 }
                             }
-                            val expansionText = if (isExpanded) collapseText else expandText
-                            ActionTooltip(expansionText.tooltip) {
-                                Icon(
-                                    imageVector = if (isExpanded) CollapseIcon else ExpandIcon,
-                                    contentDescription = expansionText.ariaLabel,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
+                            if (treeLinks == null) {
+                                val expansionText = if (isExpanded) collapseText else expandText
+                                ActionTooltip(expansionText.tooltip) {
+                                    Icon(
+                                        imageVector = if (isExpanded) CollapseIcon else ExpandIcon,
+                                        contentDescription = expansionText.ariaLabel,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
                             }
                         }
-                        if (isExpanded) {
+                        if (isExpanded && treeLinks == null) {
                             val detailUiSchema = resolveDetailUiSchema(control,
                                 registered = { findMatchingUISchema(stateProps.uischemas)(
                                     stateProps.schema, control.scope, itemPath,

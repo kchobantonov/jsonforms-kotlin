@@ -41,6 +41,8 @@ class ChipsUiTest {
     @Test fun cupertinoReadonlyFreeChipsDoNotMutate() = readonly(true)
     @Test fun materialFiniteChipSearchUsesLabels() = search(false)
     @Test fun cupertinoFiniteChipSearchUsesLabels() = search(true)
+    @Test fun materialChipAutocompleteUsesLocalPrecedence() = autocompletePrecedence(false)
+    @Test fun cupertinoChipAutocompleteUsesLocalPrecedence() = autocompletePrecedence(true)
     @Test fun materialChipsSearchFollowsLiveLocale() = localeSwitch(false, "chips")
     @Test fun cupertinoChipsSearchFollowsLiveLocale() = localeSwitch(true, "chips")
     @Test fun materialMultiSelectSearchFollowsLiveLocale() = localeSwitch(false, "multi-select")
@@ -160,6 +162,28 @@ class ChipsUiTest {
         onAllNodes(hasSetTextAction()).onFirst().performTextReplacement("oper")
         onNodeWithText("Operations").performClick()
         assertEquals(Json.parseToJsonElement("""{"tags":["ops"]}"""), data)
+    }
+
+    private fun autocompletePrecedence(cupertino: Boolean) = runComposeUiTest {
+        val schema = JsonSchema(Json.parseToJsonElement(
+            """{"type":"object","properties":{"tags":{"type":"array","uniqueItems":true,"items":{"type":"string","enum":["ops","fin"]}}}}"""
+        ).jsonObject)
+        val data = Json.parseToJsonElement("""{"tags":[]}""")
+        var localSearch by mutableStateOf(false)
+        var changes = 0
+        setContent {
+            JsonForms(data = data, schema = schema,
+                uischema = ControlElement("#/properties/tags", options = mapOf(
+                    "variant" to JsonPrimitive("chips"), "autocomplete" to JsonPrimitive(localSearch))),
+                config = mapOf("autocomplete" to true),
+                renderers = if (cupertino) cupertinoRenderers else materialRenderers,
+                onChange = { changes++ })
+        }
+        onNodeWithText("Add choice").performClick()
+        onAllNodes(hasSetTextAction()).assertCountEquals(0)
+        runOnIdle { localSearch = true }
+        onAllNodes(hasSetTextAction()).assertCountEquals(1)
+        assertEquals(0, changes)
     }
 
     private fun localeSwitch(cupertino: Boolean, variant: String) = runComposeUiTest {

@@ -93,7 +93,7 @@ fun MaterialDateTimeControl(props: ComposeJsonFormsRendererProps, compact: Boole
         else -> rangeError(parsedDraft)?.message
     }
     val preserveEmptyValue = LocalPreserveEmptyValue.current
-    val setPending = rememberPendingEditOwner("temporal:date-time:${bindings.stateProps.path}:${props.id}")
+    val setPending = rememberPendingEditOwner("temporal:date-time:${bindings.stateProps.path}:${props.id}", bindings.stateProps.path)
     LaunchedEffect(bindings.stateProps.path, props.schema, editOptions, displayFormat, saveFormat) { setPending(false) }
     LaunchedEffect(committedValue, displayValue, props.state.jsonforms.core.data) {
         if (committedValue != observedCommittedValue) {

@@ -81,6 +81,20 @@ class PropertyDependencyTest {
         assertEquals(emptyList(), validate(schema, """{"purchaseOrder":"","billingAddress":""}"""))
     }
 
+    @Test fun implicitDraft07NestedDependencyIsValidated() {
+        val schema = schema("""{
+          "type":"object","properties":{"billing":{"type":"object",
+            "properties":{"purchaseOrder":{"type":"string"},"costCentre":{"type":"string"}},
+            "dependencies":{"purchaseOrder":["costCentre"]}}}
+        }""")
+        val errors = validate(schema, """{"billing":{"purchaseOrder":"PO-88213"}}""")
+        assertEquals(listOf("dependencies"), errors.map { it.keyword })
+        assertEquals(listOf("/billing"), errors.map { it.instancePath })
+        assertEquals(listOf("billing.costCentre"), errors.map(::getControlPath))
+        assertEquals(emptyList(), validate(schema,
+            """{"billing":{"purchaseOrder":"PO-88213","costCentre":"A-1"}}"""))
+    }
+
     @Test fun modernDependentRequiredUsesPresenceAndTargetsMissingControl() {
         val schema = schema("""{
           "${'$'}schema":"https://json-schema.org/draft/2020-12/schema",

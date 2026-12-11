@@ -70,8 +70,32 @@ class CronControlUiTest {
     @Test fun cupertinoCronClearAndReadonlyLocale() = clearAndReadonly(true)
     @Test fun materialCronDiscardsPickerOnHostReplacement() = hostReplacement(false)
     @Test fun cupertinoCronDiscardsPickerOnHostReplacement() = hostReplacement(true)
+    @Test fun materialCronDropsPickerAfterArrayIndexShift() = arrayIndexShiftDropsPicker(false)
+    @Test fun cupertinoCronDropsPickerAfterArrayIndexShift() = arrayIndexShiftDropsPicker(true)
+    @Test fun materialCronDiscardsPickerOnSamePathControlRebind() = samePathControlRebind(false)
+    @Test fun cupertinoCronDiscardsPickerOnSamePathControlRebind() = samePathControlRebind(true)
     @Test fun materialCronDiscardsPickerWhenDisabled() = disableRule(false)
     @Test fun cupertinoCronDiscardsPickerWhenDisabled() = disableRule(true)
+    @Test fun materialCronDiscardsPickerWhenHostBecomesReadonly() = hostReadonly(false)
+    @Test fun cupertinoCronDiscardsPickerWhenHostBecomesReadonly() = hostReadonly(true)
+    @Test fun materialCronInvalidActionLabelsUseTranslation() = invalidActionLabels(false)
+    @Test fun cupertinoCronInvalidActionLabelsUseTranslation() = invalidActionLabels(true)
+
+    private fun invalidActionLabels(cupertino: Boolean) = runComposeUiTest {
+        var changes = 0
+        setContent {
+            JsonForms(data = Json.parseToJsonElement("""{"schedule":"@daily"}"""), schema = schema,
+                uischema = ControlElement("#/properties/schedule", options = mapOf(
+                    "okLabel" to JsonPrimitive(true), "cancelLabel" to JsonPrimitive(false))),
+                i18n = JsonFormsI18nState(locale = "bg"),
+                renderers = if (cupertino) cupertinoExtendedRenderers else materialExtendedRenderers,
+                onChange = { changes++ })
+        }
+        onNodeWithContentDescription("Избери график").performClick()
+        onNodeWithText("Прилагане").assertExists()
+        onNodeWithText("Отказ").assertExists()
+        assertEquals(0, changes)
+    }
     @Test fun materialCronInvalidPickerStaysStaged() = invalidPicker(false)
     @Test fun cupertinoCronInvalidPickerStaysStaged() = invalidPicker(true)
     @Test fun materialCronPeriodSelectionIsAccessible() = accessiblePeriod(false)
@@ -440,6 +464,57 @@ class CronControlUiTest {
         assertEquals(0, changes)
     }
 
+    private fun arrayIndexShiftDropsPicker(cupertino: Boolean) = runComposeUiTest {
+        val tuple = JsonSchema(Json.parseToJsonElement("""{
+          "type":"array","prefixItems":[
+            {"type":"string","format":"cron"},
+            {"type":"string","format":"cron"}],"items":false
+        }""").jsonObject)
+        var data by mutableStateOf(Json.parseToJsonElement("""["@daily","@weekly"]"""))
+        var changes = 0
+        setContent {
+            JsonForms(data = data, schema = tuple, uischema = ControlElement("#"),
+                renderers = if (cupertino) cupertinoExtendedRenderers else materialExtendedRenderers,
+                onChange = { data = it.data; changes++ })
+        }
+        onAllNodesWithContentDescription("Choose schedule").onFirst().performClick()
+        onNodeWithContentDescription("Repeats").performClick()
+        onNodeWithText("Hourly").performClick()
+        onNodeWithText("Apply").assertExists()
+        runOnIdle { data = Json.parseToJsonElement("""["@weekly"]""") }
+        waitForIdle()
+        onNodeWithText("Apply").assertDoesNotExist()
+        assertEquals(Json.parseToJsonElement("""["@weekly"]"""), data)
+        assertEquals(0, changes)
+    }
+
+    private fun samePathControlRebind(cupertino: Boolean) = runComposeUiTest {
+        val data = Json.parseToJsonElement("""{"schedule":"@daily"}""")
+        var control by mutableStateOf(ControlElement("#/properties/schedule", name = "first"))
+        var changes = 0
+        setContent {
+            JsonForms(data = data, schema = schema, uischema = control,
+                renderers = if (cupertino) cupertinoExtendedRenderers else materialExtendedRenderers,
+                onChange = { changes++ })
+        }
+        onNodeWithContentDescription("Choose schedule").performClick()
+        onNodeWithContentDescription("Repeats").performClick()
+        onNodeWithText("Hourly").performClick()
+        runOnIdle {
+            control = ControlElement("#/properties/schedule", options = mapOf(
+                "showActions" to JsonPrimitive(true)), name = "first")
+        }
+        waitForIdle()
+        onNodeWithText("Apply").assertExists()
+        runOnIdle {
+            control = ControlElement("#/properties/schedule", options = mapOf(
+                "showActions" to JsonPrimitive(true)), name = "second")
+        }
+        waitForIdle()
+        onNodeWithText("Apply").assertDoesNotExist()
+        assertEquals(0, changes)
+    }
+
     private fun disableRule(cupertino: Boolean) = runComposeUiTest {
         val lockedSchema = JsonSchema(Json.parseToJsonElement("""{
           "type":"object","properties":{"schedule":{"type":"string","format":"cron"},
@@ -469,6 +544,30 @@ class CronControlUiTest {
         waitForIdle()
         onNodeWithText("Apply").assertDoesNotExist()
         onNodeWithContentDescription("Choose schedule").assertExists()
+        assertEquals(JsonPrimitive("@daily"), data.jsonObject["schedule"])
+        assertEquals(0, changes)
+    }
+
+    private fun hostReadonly(cupertino: Boolean) = runComposeUiTest {
+        var data by mutableStateOf(Json.parseToJsonElement("""{"schedule":"@daily"}"""))
+        var readonly by mutableStateOf(false)
+        var changes = 0
+        setContent {
+            JsonForms(data = data, schema = schema,
+                uischema = ControlElement("#/properties/schedule"), readonly = readonly,
+                renderers = if (cupertino) cupertinoExtendedRenderers else materialExtendedRenderers,
+                onChange = { data = it.data; changes++ })
+        }
+        onNodeWithContentDescription("Choose schedule").performClick()
+        onNodeWithContentDescription("Repeats").performClick()
+        onNodeWithText("Hourly").performClick()
+        runOnIdle { readonly = true }
+        waitForIdle()
+        onNodeWithText("Apply").assertDoesNotExist()
+        onNodeWithContentDescription("Choose schedule").assertDoesNotExist()
+        runOnIdle { readonly = false }
+        waitForIdle()
+        onNodeWithText("Apply").assertDoesNotExist()
         assertEquals(JsonPrimitive("@daily"), data.jsonObject["schedule"])
         assertEquals(0, changes)
     }

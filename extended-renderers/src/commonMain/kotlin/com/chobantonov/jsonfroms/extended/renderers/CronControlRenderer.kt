@@ -82,7 +82,6 @@ import com.slapps.cupertino.CupertinoText
 import com.slapps.cupertino.ExperimentalCupertinoApi
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 
 val cronControlTester: RankedTester = rankWith(
@@ -253,7 +252,7 @@ internal fun CronControl(props: ComposeJsonFormsRendererProps, cupertino: Boolea
         i18n.translate, i18n.locale, key, fallback, mapOf("bg" to cronBg))
     val showActions = (strictControlBooleanOption(control.options, "showActions")
         ?: strictControlBooleanOption(props.config, "showActions")) != false
-    var pickerOpen by remember(path, if (!showActions) null else current) {
+    var pickerOpen by remember(path, props.id, control.name, if (!showActions) null else current) {
         mutableStateOf(false)
     }
     var period by remember(path, if (!showActions) null else current) {
@@ -266,11 +265,14 @@ internal fun CronControl(props: ComposeJsonFormsRendererProps, cupertino: Boolea
         mutableStateOf(current)
     }
     var pickerDirty by remember(path, if (!showActions) null else current) { mutableStateOf(false) }
-    var lastPickerCommit by remember(path) { mutableStateOf<String?>(null) }
-    var periodMenuOpen by remember(path) { mutableStateOf(false) }
-    var openField by remember(path) { mutableStateOf<CronField?>(null) }
+    var lastPickerCommit by remember(path, props.id, control.name) { mutableStateOf<String?>(null) }
+    var observedData by remember(path) { mutableStateOf(stateProps.data) }
+    var observedProvided by remember(path) { mutableStateOf(stateProps.dataProvided) }
+    var periodMenuOpen by remember(path, props.id, control.name) { mutableStateOf(false) }
+    var openField by remember(path, props.id, control.name) { mutableStateOf<CronField?>(null) }
 
     fun publish(expression: String) {
+        if (!pickerOpen || !stateProps.enabled || stateProps.readonly) return
         if (cronSameExpression(expression, current)) return
         lastPickerCommit = expression
         inputProps.handleChange(path, JsonPrimitive(expression))
@@ -297,14 +299,18 @@ internal fun CronControl(props: ComposeJsonFormsRendererProps, cupertino: Boolea
         if (!showActions && (next.isBlank() || cronProblem(next) == null)) publish(next)
     }
     fun dismiss() { pickerOpen = false; resetPicker() }
-    LaunchedEffect(current) {
-        if (!showActions && pickerOpen && current != lastPickerCommit) dismiss()
+    LaunchedEffect(stateProps.data, stateProps.dataProvided) {
+        if (pickerOpen && (observedData != stateProps.data ||
+                observedProvided != stateProps.dataProvided) && current != lastPickerCommit) dismiss()
         lastPickerCommit = null
+        observedData = stateProps.data
+        observedProvided = stateProps.dataProvided
     }
     LaunchedEffect(stateProps.enabled, stateProps.readonly) {
         if (!stateProps.enabled || stateProps.readonly) dismiss()
     }
     fun apply() {
+        if (!pickerOpen || !stateProps.enabled || stateProps.readonly) return
         if (pickerDirty && (expressionDraft.isBlank() || cronProblem(expressionDraft) == null))
             publish(expressionDraft)
         pickerOpen = false
@@ -501,9 +507,11 @@ internal fun CronControl(props: ComposeJsonFormsRendererProps, cupertino: Boolea
                 Text(label("cron.invalid", "Invalid cron expression."))
             if (showActions) Row(Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End) {
-                val applyText = (control.options["okLabel"] as? JsonPrimitive)?.contentOrNull
+                val applyText = (control.options["okLabel"] as? JsonPrimitive)
+                    ?.takeIf { it.isString }?.contentOrNull
                     ?: label("cron.apply", "Apply")
-                val cancelText = (control.options["cancelLabel"] as? JsonPrimitive)?.contentOrNull
+                val cancelText = (control.options["cancelLabel"] as? JsonPrimitive)
+                    ?.takeIf { it.isString }?.contentOrNull
                     ?: label("cron.cancel", "Cancel")
                 if (cupertino) {
                     CupertinoButton(onClick = ::dismiss,

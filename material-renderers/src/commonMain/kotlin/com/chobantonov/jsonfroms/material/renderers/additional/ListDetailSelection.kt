@@ -7,6 +7,14 @@ import kotlinx.serialization.json.JsonPrimitive
 
 data class ListDetailSelection(val index: Int, val source: JsonElement)
 
+/** A host replacement at the selected path must not inherit the old row's editor drafts. */
+fun listDetailEditorNeedsNewGeneration(
+    before: ListDetailSelection?,
+    after: ListDetailSelection?,
+    hostSubjectChanged: Boolean,
+): Boolean = hostSubjectChanged && before != null && after != null &&
+    before.index == after.index && before.source !== after.source
+
 /** Preserve an occurrence only when the new array proves which row survived. */
 fun reconcileListDetailSelection(
     selection: ListDetailSelection?,

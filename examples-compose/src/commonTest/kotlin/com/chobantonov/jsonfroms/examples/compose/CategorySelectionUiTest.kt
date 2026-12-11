@@ -46,6 +46,8 @@ class CategorySelectionUiTest {
     @Test fun cupertinoTabsKeepIdentityThroughRuleChanges() = scenario(true, false)
     @Test fun materialStepsKeepIdentityThroughRuleChanges() = scenario(false, true)
     @Test fun cupertinoStepsKeepIdentityThroughRuleChanges() = scenario(true, true)
+    @Test fun materialStepNavigationRequiresBooleanOptions() = strictNavigationOption(false)
+    @Test fun cupertinoStepNavigationRequiresBooleanOptions() = strictNavigationOption(true)
     @Test fun materialMissingInitialReportsAuthorDiagnostic() = missingInitial(false)
     @Test fun cupertinoMissingInitialReportsAuthorDiagnostic() = missingInitial(true)
     @Test fun materialDuplicateInitialReportsWithoutResolvingByPosition() = duplicateInitial(false)
@@ -284,11 +286,13 @@ class CategorySelectionUiTest {
 
     private fun stepButtons(cupertino: Boolean) = runComposeUiTest {
         var data by mutableStateOf(Json.parseToJsonElement("""{"show":true}"""))
+        var locale by mutableStateOf("en")
         var changes = 0
         setContent {
             JsonForms(data = data, schema = schema,
                 uischema = ui(stepper = true, initial = "first", showNavButtons = true),
                 renderers = if (cupertino) cupertinoRenderers else materialRenderers,
+                i18n = JsonFormsI18nState(locale = locale),
                 additionalErrors = listOf(ErrorObject(instancePath = "/b", message = "server")),
                 onChange = { changes++ })
         }
@@ -302,7 +306,41 @@ class CategorySelectionUiTest {
         onNodeWithText("A").assertExists()
         runOnIdle { data = Json.parseToJsonElement("""{"show":false}""") }
         onNodeWithText("Next").assertIsNotEnabled()
+        runOnIdle { locale = "bg-BG" }
+        onNodeWithText("Previous").assertDoesNotExist()
+        onNodeWithText("Next").assertDoesNotExist()
+        onNodeWithText("Предишна").assertIsNotEnabled()
+        onNodeWithText("Следваща").assertIsNotEnabled()
         assertEquals(0, changes)
+    }
+
+    private fun strictNavigationOption(cupertino: Boolean) = runComposeUiTest {
+        var local by mutableStateOf<JsonPrimitive?>(null)
+        var global by mutableStateOf(false)
+        var writes = 0
+        setContent {
+            val base = ui(stepper = true, initial = "first")
+            JsonForms(
+                data = Json.parseToJsonElement("""{"show":true}"""), schema = schema,
+                uischema = base.copy(options = base.options +
+                    (local?.let { mapOf("showNavButtons" to it) } ?: emptyMap())),
+                config = mapOf("showNavButtons" to global),
+                renderers = if (cupertino) cupertinoRenderers else materialRenderers,
+                onChange = { writes++ },
+            )
+        }
+        onNodeWithText("Next").assertDoesNotExist()
+        runOnIdle { local = JsonPrimitive("true") }
+        onNodeWithText("Next").assertDoesNotExist()
+        runOnIdle { global = true }
+        onNodeWithText("Next").assertExists()
+        runOnIdle { local = JsonPrimitive(false) }
+        onNodeWithText("Next").assertDoesNotExist()
+        runOnIdle { local = JsonPrimitive(true) }
+        onNodeWithText("Next").assertExists()
+        runOnIdle { local = null; global = false }
+        onNodeWithText("Next").assertDoesNotExist()
+        assertEquals(0, writes)
     }
 
     private fun allHidden(cupertino: Boolean) = runComposeUiTest {

@@ -94,7 +94,7 @@ internal fun parseSpecExamples(snapshot: String): List<ExampleDescription> =
             label = example.requiredString("label"),
             source = ExampleSource.Spec,
             sourceUrl = "https://github.com/kchobantonov/jsonforms-extended-spec/tree/" +
-                "$specExamplesCommit/examples/${name.removePrefix("spec-")}",
+                "v$specExamplesVersion/examples/${name.removePrefix("spec-")}",
             capabilityNotice = example.optionalObject("capabilityNotice")?.mapValues { (_, value) ->
                 (value as? JsonPrimitive)?.content ?: error("Capability notice must be a string")
             }.orEmpty(),

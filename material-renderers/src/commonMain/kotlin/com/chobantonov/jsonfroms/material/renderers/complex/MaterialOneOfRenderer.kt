@@ -1,6 +1,5 @@
 package com.chobantonov.jsonfroms.material.renderers.complex
 
-import com.chobantonov.jsonfroms.compose.strictControlBooleanOption
 import com.chobantonov.jsonfroms.compose.resolvedControlBooleanOption
 
 import androidx.compose.foundation.layout.Arrangement
@@ -65,8 +64,9 @@ import com.chobantonov.jsonfroms.core.testers.not
 import com.chobantonov.jsonfroms.core.testers.rankWith
 import com.chobantonov.jsonfroms.core.util.JsonPath
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.contentOrNull
 
 val MaterialOneOfRenderer: ComposeJsonFormsRenderer = ComposeJsonFormsRenderer { props ->
     MaterialOneOfRenderer(props)
@@ -100,6 +100,14 @@ fun MaterialOneOfRenderer(
     )
 
     if (!controlProps.visible) {
+        return
+    }
+    val treeOptions = control.options["recursiveTree"] as? JsonObject
+    if ((treeOptions?.get("childrenProperty") as? JsonPrimitive)?.contentOrNull
+            ?.isNotBlank() == true &&
+        (treeOptions["labelProperty"] as? JsonPrimitive)?.contentOrNull
+            ?.isNotBlank() == true) {
+        MaterialRecursiveTreeRenderer(props, controlProps, control)
         return
     }
     com.chobantonov.jsonfroms.compose.ReportUnsupportedInputAdornments(props, "oneOf")

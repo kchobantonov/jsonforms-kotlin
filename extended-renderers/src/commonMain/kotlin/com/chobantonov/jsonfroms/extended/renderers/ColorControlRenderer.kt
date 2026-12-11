@@ -164,16 +164,19 @@ internal fun ColorControl(props: ComposeJsonFormsRendererProps, cupertino: Boole
         is JsonObject -> extended[key]
         else -> null
     }
-    fun option(key: String): Any? = control.options[key] ?: globalOption(key)
-    fun stringOption(key: String): String? = when (val raw = option(key)) {
-        is JsonPrimitive -> raw.contentOrNull
-        is String -> raw
-        else -> null
+    fun saveFormatOption(raw: Any?): String? {
+        val value = when (raw) {
+            is JsonPrimitive -> raw.takeIf { it.isString }?.contentOrNull
+            is String -> raw
+            else -> null
+        }
+        return value?.takeIf { it == "hex" || it == "hex3" || it == "rgb" || it == "hsb" }
     }
     fun booleanOption(key: String): Boolean? =
         strictControlBooleanOption(control.options, key)
             ?: strictControlBooleanOption(mapOf(key to globalOption(key)), key)
-    val format = colorSaveFormat(stringOption("colorSaveFormat"))
+    val format = colorSaveFormat(saveFormatOption(control.options["colorSaveFormat"])
+        ?: saveFormatOption(globalOption("colorSaveFormat")))
     val textEntry = booleanOption("colorTextEntry") != false
     val editable = stateProps.enabled && !stateProps.readonly
     val appliedOptions = stateProps.config + control.options
@@ -209,35 +212,44 @@ internal fun ColorControl(props: ComposeJsonFormsRendererProps, cupertino: Boole
     val path = composeWithUi(control, props.path)
     val clearAffordance = rememberClearAffordanceState(path)
     var pickerHovered by remember(path) { mutableStateOf(false) }
-    var textDraft by remember(path) { mutableStateOf(value?.contentOrNull.orEmpty()) }
-    var textDraftDirty by remember(path) { mutableStateOf(false) }
-    val setPending = rememberPendingEditOwner("color:$path:${props.id}")
-    var pickerOpen by remember(path) { mutableStateOf(false) }
-    var view by remember(path) { mutableStateOf(initialColorView(format)) }
-    var draft by remember(path) { mutableStateOf<Map<String, String>>(emptyMap()) }
-    var problem by remember(path) { mutableStateOf<String?>(null) }
-    var ownCommit by remember(path) { mutableStateOf<String?>(null) }
-    var observedValue by remember(path) { mutableStateOf(value?.contentOrNull) }
+    var textDraft by remember(path, props.id, control.name) {
+        mutableStateOf(value?.contentOrNull.orEmpty())
+    }
+    var textDraftDirty by remember(path, props.id, control.name) { mutableStateOf(false) }
+    val setPending = rememberPendingEditOwner("color:$path:${props.id}", path)
+    var pickerOpen by remember(path, props.id, control.name) { mutableStateOf(false) }
+    var view by remember(path, props.id, control.name) { mutableStateOf(initialColorView(format)) }
+    var draft by remember(path, props.id, control.name) { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var problem by remember(path, props.id, control.name) { mutableStateOf<String?>(null) }
+    var ownCommit by remember(path, props.id, control.name) { mutableStateOf<String?>(null) }
+    var ownClear by remember(path, props.id, control.name) { mutableStateOf(false) }
+    var observedData by remember(path) { mutableStateOf(stateProps.data) }
+    var observedProvided by remember(path) { mutableStateOf(stateProps.dataProvided) }
     var observedFormat by remember(path) { mutableStateOf(format) }
-    LaunchedEffect(value?.contentOrNull, format, editable) {
+    LaunchedEffect(stateProps.data, stateProps.dataProvided, format, editable) {
         if (!editable) pickerOpen = false
         if (format != observedFormat) {
             view = initialColorView(format)
             draft = emptyMap()
             problem = null
         }
-        if (observedValue != value?.contentOrNull && ownCommit != value?.contentOrNull) {
+        if ((observedData != stateProps.data || observedProvided != stateProps.dataProvided) &&
+            !(ownClear && !stateProps.dataProvided) &&
+            (ownCommit == null || ownCommit != value?.contentOrNull)) {
             pickerOpen = false
             draft = emptyMap()
             problem = null
             textDraft = value?.contentOrNull.orEmpty()
             textDraftDirty = false
         }
-        observedValue = value?.contentOrNull
+        observedData = stateProps.data
+        observedProvided = stateProps.dataProvided
         observedFormat = format
         ownCommit = null
+        ownClear = false
     }
-    fun save(next: RgbaColor) {
+    fun save(next: RgbaColor, fromPicker: Boolean = true) {
+        if (!editable || (fromPicker && !pickerOpen)) return
         val encoded = serializeColor(next, format)
         if (encoded == null) {
             problem = "hex3Transparency"
@@ -249,6 +261,16 @@ internal fun ColorControl(props: ComposeJsonFormsRendererProps, cupertino: Boole
         textDraftDirty = false
         props.dispatch(Actions.update(path = path, updater = { JsonPrimitive(encoded) }))
     }
+    fun clearFromPicker() {
+        if (!pickerOpen || !editable || !clearable || !stateProps.dataProvided) return
+        ownClear = true
+        props.dispatch(Actions.update(path = path, updater = { null }))
+    }
+    fun clearFromField() {
+        if (!editable || !clearable || !stateProps.dataProvided) return
+        ownClear = true
+        props.dispatch(Actions.update(path = path, updater = { null }))
+    }
     val textError = when {
         textDraft.isEmpty() -> null
         parseColor(textDraft) == null -> colorText("invalid", "Invalid color.")
@@ -259,16 +281,18 @@ internal fun ColorControl(props: ComposeJsonFormsRendererProps, cupertino: Boole
     LaunchedEffect(textEntry, textError, textDraftDirty) {
         setPending(textEntry && textDraftDirty && textError != null)
     }
-    val onTextChange: (String) -> Unit = { next ->
+    val onTextChange: (String) -> Unit = onTextChange@{ next ->
+        if (!editable) return@onTextChange
         textDraft = next
         if (next.isEmpty()) {
             textDraftDirty = false
             ownCommit = null
+            ownClear = true
             inputProps.handleChange(path, null)
         } else {
             val nextColor = parseColor(next)
             if (nextColor == null || serializeColor(nextColor, format) == null) textDraftDirty = true
-            else save(nextColor)
+            else save(nextColor, fromPicker = false)
         }
     }
     @Composable fun pickerField(
@@ -375,9 +399,9 @@ internal fun ColorControl(props: ComposeJsonFormsRendererProps, cupertino: Boole
                 if (showClearPicker) {
                     val clearText = translateControlClear(i18n)
                     @Composable fun clearButton() {
-                        IconButton(onClick = {
-                            props.dispatch(Actions.update(path = path, updater = { null }))
-                        }) { Icon(JsonFormsActionIcons.Clear, clearText, modifier = Modifier.size(16.dp)) }
+                        IconButton(onClick = ::clearFromField) {
+                            Icon(JsonFormsActionIcons.Clear, clearText, modifier = Modifier.size(16.dp))
+                        }
                     }
                     if (cupertino) CupertinoActionTooltip(clearText) { clearButton() }
                     else MaterialActionTooltip(clearText) { clearButton() }
@@ -584,10 +608,10 @@ internal fun ColorControl(props: ComposeJsonFormsRendererProps, cupertino: Boole
                     val clearText = translateControlClear(i18n)
                     if (cupertino) CupertinoActionTooltip(clearText) {
                         ColorPickerAction(cupertino = true, label = clearText,
-                            onClick = { props.dispatch(Actions.update(path = path, updater = { null })) })
+                            onClick = ::clearFromPicker)
                     } else MaterialActionTooltip(clearText) {
                         ColorPickerAction(cupertino = false, label = clearText,
-                            onClick = { props.dispatch(Actions.update(path = path, updater = { null })) })
+                            onClick = ::clearFromPicker)
                     }
                 }
                 ColorPickerAction(cupertino = cupertino, label = colorText("close", "Close"),

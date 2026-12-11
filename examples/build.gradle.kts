@@ -12,16 +12,23 @@ plugins {
 val generateSpecExamples = tasks.register("generateSpecExamples") {
     val specDirectory = layout.projectDirectory.dir("spec")
     val adaptationCatalogFile = layout.projectDirectory.file("spec-adaptations/catalog.json")
+    val specInventoryFile = rootProject.layout.projectDirectory.file("docs/spec-source-inventory.json")
     val generatedDirectory = layout.buildDirectory.dir("generated/spec-examples")
     inputs.dir(specDirectory)
     inputs.file(adaptationCatalogFile)
+    inputs.file(specInventoryFile)
     outputs.dir(generatedDirectory)
     doLast {
         val parser = JsonSlurper()
         val catalog = parser.parseText(specDirectory.file("catalog.json").asFile.readText()) as Map<*, *>
         val adaptationCatalog = parser.parseText(adaptationCatalogFile.asFile.readText()) as Map<*, *>
+        val specInventory = parser.parseText(specInventoryFile.asFile.readText()) as Map<*, *>
         check(adaptationCatalog["specCommit"] == catalog["commit"]) {
             "Adaptation notices target a different spec revision"
+        }
+        check(catalog["version"] == specInventory["packageVersion"] &&
+            catalog["commit"] == specInventory["specCommit"]) {
+            "Spec examples must come from the pinned release"
         }
         val adaptations = adaptationCatalog["adaptations"] as Map<*, *>
         val fixtures = (catalog["examples"] as List<*>).map { entry ->
@@ -56,6 +63,7 @@ val generateSpecExamples = tasks.register("generateSpecExamples") {
 package com.chobantonov.jsonfroms.examples
 
 const val specExamplesCommit = ${literal(catalog["commit"] as String)}
+const val specExamplesVersion = ${literal(catalog["version"] as String)}
 
 internal val specSnapshotExampleNames: Set<String> = setOf(
 $names

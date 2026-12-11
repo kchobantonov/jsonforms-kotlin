@@ -13,6 +13,8 @@ import com.chobantonov.jsonfroms.compose.ComposeJsonFormsRendererProps
 import com.chobantonov.jsonfroms.compose.ComposeJsonFormsCellProps
 import com.chobantonov.jsonfroms.compose.asRendererProps
 import com.chobantonov.jsonfroms.compose.LocalPreserveEmptyValue
+import com.chobantonov.jsonfroms.compose.LocalRetainClearedNumericDraft
+import com.chobantonov.jsonfroms.compose.LocalCommitClearedNumericAsNull
 import com.chobantonov.jsonfroms.compose.rememberPendingEditOwner
 import com.chobantonov.jsonfroms.core.i18n.translateControlLocalError
 import com.chobantonov.jsonfroms.core.i18n.translateControlInvalidValue
@@ -26,6 +28,7 @@ import com.chobantonov.jsonfroms.core.util.resolveRestrict
 import com.chobantonov.jsonfroms.core.util.resolveNumericStep
 import com.chobantonov.jsonfroms.core.util.stepNumericDraft
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.JsonNull
 
 @Composable
 internal fun CupertinoPlainNumericCell(props: ComposeJsonFormsCellProps) = CupertinoNumericControl(
@@ -42,15 +45,19 @@ internal fun CupertinoNumericControl(
 ) {
     val bindings = cupertinoControlBindings(props, if (integer) "CupertinoIntegerControl" else "CupertinoNumberControl")
     val preserveEmptyValue = LocalPreserveEmptyValue.current
+    val retainClearedDraft = LocalRetainClearedNumericDraft.current
+    val commitClearedAsNull = LocalCommitClearedNumericAsNull.current
     val committed = bindings.stateProps.data.toCupertinoInputString()
     val invalidStatus = invalidNumericStoredValue(bindings.stateProps.data, bindings.stateProps.dataProvided)
         ?.let { "${translateControlInvalidValue(props.state.jsonforms.i18n)}: $it" }
-    var draft by remember(bindings.stateProps.path, props.schema, props.uischema) { mutableStateOf(committed) }
-    var lastCommitted by remember(bindings.stateProps.path, props.schema, props.uischema) { mutableStateOf(committed) }
+    val controlIdentity = bindings.controlProps.uischema.name
+    var draft by remember(bindings.stateProps.path, props.schema, props.id, controlIdentity) { mutableStateOf(committed) }
+    var lastCommitted by remember(bindings.stateProps.path, props.schema, props.id, controlIdentity) { mutableStateOf(committed) }
     val setPending = rememberPendingEditOwner(
-        "numeric:${if (integer) "integer" else "number"}:${bindings.stateProps.path}:${props.id}")
+        "numeric:${if (integer) "integer" else "number"}:${bindings.stateProps.path}:${props.id}",
+        bindings.stateProps.path)
     val restrict = resolveRestrict(bindings.controlProps.uischema.options["restrict"], bindings.controlProps.config)
-    LaunchedEffect(props.schema, props.uischema) { setPending(false) }
+    LaunchedEffect(bindings.stateProps.path, props.schema, props.id, controlIdentity) { setPending(false) }
     LaunchedEffect(bindings.controlProps.enabled, bindings.controlProps.readonly) {
         if (!bindings.controlProps.enabled || bindings.controlProps.readonly) {
             draft = committed
@@ -66,6 +73,10 @@ internal fun CupertinoNumericControl(
         }
     }
     val error = when {
+        retainClearedDraft && draft.isEmpty() && lastCommitted.isNotEmpty() -> translateControlLocalError(
+            props.state.jsonforms.i18n,
+            if (integer) "input.emptyIntegerDraft" else "input.emptyNumberDraft",
+            if (integer) "Enter an integer." else "Enter a number.")
         draft.isEmpty() -> null
         integer && parseIntegerDraft(draft) == null -> translateControlLocalError(
             props.state.jsonforms.i18n, "input.invalidInteger", "Invalid integer.")
@@ -109,21 +120,23 @@ internal fun CupertinoNumericControl(
         } },
     ) { value ->
         draft = value
-        val data = when {
-            value.isEmpty() -> if (preserveEmptyValue) {
-                if (integer) JsonPrimitive(0) else JsonPrimitive(0.0)
-            } else null
-            integer -> parseIntegerDraft(value)
-            else -> parseNumberDraft(value)
-        }
-        if (value.isEmpty() || data != null &&
-            acceptsRestrictedNumericEdit(bindings.stateProps.data, data,
-                bindings.stateProps.schema, restrict, bindings.stateProps.rootSchema)) {
-            lastCommitted = value
-            setPending(false)
-            bindings.dispatchProps.handleChange(bindings.stateProps.path, data)
-        } else {
-            setPending(true)
+        if (value.isEmpty() && retainClearedDraft) setPending(true)
+        else {
+            val data = when {
+                value.isEmpty() && commitClearedAsNull -> JsonNull
+                value.isEmpty() -> if (preserveEmptyValue) {
+                    if (integer) JsonPrimitive(0) else JsonPrimitive(0.0)
+                } else null
+                integer -> parseIntegerDraft(value)
+                else -> parseNumberDraft(value)
+            }
+            if (value.isEmpty() || data != null &&
+                acceptsRestrictedNumericEdit(bindings.stateProps.data, data,
+                    bindings.stateProps.schema, restrict, bindings.stateProps.rootSchema)) {
+                lastCommitted = value
+                setPending(false)
+                bindings.dispatchProps.handleChange(bindings.stateProps.path, data)
+            } else setPending(true)
         }
     }
 }

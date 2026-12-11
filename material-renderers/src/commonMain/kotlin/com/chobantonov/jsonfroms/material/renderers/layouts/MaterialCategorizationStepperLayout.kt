@@ -26,8 +26,10 @@ import com.chobantonov.jsonfroms.compose.categoryDataPresenceStatus
 import com.chobantonov.jsonfroms.compose.categoryValidationStatus
 import com.chobantonov.jsonfroms.compose.rememberCategoryBoundScopes
 import com.chobantonov.jsonfroms.compose.rememberCategorySelectionState
+import com.chobantonov.jsonfroms.compose.resolvedControlBooleanOption
 import com.chobantonov.jsonfroms.core.i18n.defaultTranslator
 import com.chobantonov.jsonfroms.core.i18n.deriveLabelForUISchemaElement
+import com.chobantonov.jsonfroms.core.i18n.translateCategoryNavigation
 import com.chobantonov.jsonfroms.core.mappers.OwnPropsOfLayout
 import com.chobantonov.jsonfroms.core.mappers.isVerticalCategorization
 import com.chobantonov.jsonfroms.core.mappers.mapStateToLayoutProps
@@ -40,8 +42,6 @@ import com.chobantonov.jsonfroms.core.testers.rankWith
 import com.chobantonov.jsonfroms.core.testers.uiTypeIs
 import com.chobantonov.jsonfroms.core.store.getData
 import com.chobantonov.jsonfroms.core.store.getValidator
-import com.chobantonov.jsonfroms.material.renderers.translatedText
-import kotlinx.serialization.json.JsonPrimitive
 
 val MaterialCategorizationStepperLayout: ComposeJsonFormsRenderer = ComposeJsonFormsRenderer { props ->
     MaterialCategorizationStepperLayout(props)
@@ -79,9 +79,10 @@ fun MaterialCategorizationStepperLayout(
     val selection = rememberCategorySelectionState(categorization, categories, props.config, props.path)
     if (selection.selectedIndex < 0) return
     val safeCategory = selection.selectedIndex
-    val showNavButtons = resolveShowNavButtons(categorization, config)
-    val previousLabel = translatedText(translator, null, "Previous", "Previous")
-    val nextLabel = translatedText(translator, null, "Next", "Next")
+    val showNavButtons = resolvedControlBooleanOption(
+        categorization.options, config, "showNavButtons") == true
+    val previousLabel = translateCategoryNavigation(props.state.jsonforms.i18n, previous = true)
+    val nextLabel = translateCategoryNavigation(props.state.jsonforms.i18n, previous = false)
     val labels = categories.map { category ->
         deriveLabelForUISchemaElement(category, translator) ?: category.label
     }
@@ -164,21 +165,6 @@ fun MaterialCategorizationStepperLayout(
             Column(Modifier.fillMaxWidth().padding(top = 12.dp)) { panelAndActions() }
         }
     }
-}
-
-private fun resolveShowNavButtons(
-    categorization: CategorizationElement,
-    config: Map<String, Any?>,
-): Boolean =
-    when (val value = categorization.options["showNavButtons"]) {
-        is JsonPrimitive -> value.toBooleanOrNullCompat() ?: config["showNavButtons"] as? Boolean ?: false
-        else -> config["showNavButtons"] as? Boolean ?: false
-    }
-
-private fun JsonPrimitive.toBooleanOrNullCompat(): Boolean? = when (content.lowercase()) {
-    "true" -> true
-    "false" -> false
-    else -> null
 }
 
 private val isStepperCategorization = and(

@@ -45,7 +45,6 @@ import com.chobantonov.jsonfroms.core.util.resolveRestrict
 import com.chobantonov.jsonfroms.core.util.resolveArrayActionPolicy
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.chobantonov.jsonfroms.cupertino.renderers.CupertinoCheckbox

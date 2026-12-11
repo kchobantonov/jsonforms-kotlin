@@ -6,6 +6,7 @@ import com.chobantonov.jsonfroms.core.models.JsonSchemaType
 import com.chobantonov.jsonfroms.core.models.JsonSchemaTypeValue
 import com.chobantonov.jsonfroms.core.validation.JsonSchemaValidator
 import com.chobantonov.jsonfroms.core.util.Resolve
+import com.chobantonov.jsonfroms.core.util.jsonStringLength
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonElement
@@ -72,8 +73,30 @@ fun addAdditionalProperty(
     if (validateAdditionalPropertyName(schema, name, current.keys, config, rootSchema, validator) != null)
         return current
     val propertySchema = additionalPropertySchema(schema, name, rootSchema) ?: return current
-    return JsonObject(current + (name to createDefaultValue(propertySchema, rootSchema)))
+    return JsonObject(current + (name to additionalPropertyDefault(propertySchema, rootSchema)))
 }
+
+/** Object patterns are conjunctive, so their non-conflicting defaults must be combined on Add. */
+private fun additionalPropertyDefault(schema: JsonSchema, rootSchema: JsonSchema): JsonElement {
+    val branchDefaults = schema.allOf?.map { createDefaultValue(it, rootSchema) }
+    if (branchDefaults != null && branchDefaults.size > 1 && branchDefaults.all { it is JsonObject }) {
+        return branchDefaults.fold(JsonObject(emptyMap())) { merged, branch ->
+            mergeObjectDefaults(merged, branch as JsonObject)
+        }
+    }
+    return createDefaultValue(schema, rootSchema)
+}
+
+private fun mergeObjectDefaults(first: JsonObject, next: JsonObject): JsonObject =
+    JsonObject(linkedMapOf<String, JsonElement>().apply {
+        putAll(first)
+        next.forEach { (key, value) ->
+            val existing = this[key]
+            if (existing == null) put(key, value)
+            else if (existing is JsonObject && value is JsonObject)
+                put(key, mergeObjectDefaults(existing, value))
+        }
+    })
 
 /** Applies a rename only to the object the editor opened, without overwriting a newer key. */
 fun renameAdditionalProperty(
@@ -131,8 +154,9 @@ fun validateAdditionalPropertyName(
     if (propertyName in existingNames) return "A property with this name already exists"
 
     val names = schema.propertyNames?.let { Resolve.schema(it, "", rootSchema) ?: it }
-    names?.minLength?.let { if (propertyName.length < it) return "Property name must contain at least $it characters" }
-    names?.maxLength?.let { if (propertyName.length > it) return "Property name must contain at most $it characters" }
+    val nameLength = jsonStringLength(propertyName)
+    names?.minLength?.let { if (nameLength < it) return "Property name must contain at least $it characters" }
+    names?.maxLength?.let { if (nameLength > it) return "Property name must contain at most $it characters" }
     names?.pattern?.let { pattern ->
         val matches = runCatching { Regex(pattern).containsMatchIn(propertyName) }.getOrDefault(false)
         if (!matches) return "Property name must match $pattern"

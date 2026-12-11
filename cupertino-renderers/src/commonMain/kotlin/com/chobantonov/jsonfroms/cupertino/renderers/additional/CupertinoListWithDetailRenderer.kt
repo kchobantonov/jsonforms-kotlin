@@ -3,6 +3,8 @@ package com.chobantonov.jsonfroms.cupertino.renderers.additional
 import com.chobantonov.jsonfroms.core.i18n.translateConfirmationText
 
 import com.chobantonov.jsonfroms.core.i18n.translateArrayValidationIndicator
+import com.chobantonov.jsonfroms.core.i18n.translateArrayEmptyState
+import com.chobantonov.jsonfroms.core.i18n.translateListDetailResizeLabel
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -49,12 +51,12 @@ import com.chobantonov.jsonfroms.compose.ComposeJsonFormsRenderer
 import com.chobantonov.jsonfroms.compose.ComposeJsonFormsRendererProps
 import com.chobantonov.jsonfroms.compose.JsonFormsDispatchRenderer
 import com.chobantonov.jsonfroms.compose.JsonFormsItemScope
+import com.chobantonov.jsonfroms.compose.useJsonForms
 import com.chobantonov.jsonfroms.compose.rememberInitialControlFocusRequester
 import com.chobantonov.jsonfroms.compose.strictControlBooleanOption
 import com.chobantonov.jsonfroms.cupertino.renderers.ActionTooltip
 import com.chobantonov.jsonfroms.material.renderers.ActionText
-import com.chobantonov.jsonfroms.material.renderers.translatedActionText
-import com.chobantonov.jsonfroms.material.renderers.translatedText
+import com.chobantonov.jsonfroms.material.renderers.translatedArrayActionText
 import com.chobantonov.jsonfroms.material.renderers.layouts.resolveChildLabelProp
 import com.chobantonov.jsonfroms.core.actions.UpdateAction
 import com.chobantonov.jsonfroms.core.confirmation.ConfirmationOperation
@@ -86,11 +88,11 @@ import com.chobantonov.jsonfroms.core.validation.ErrorObject
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.booleanOrNull
 import com.chobantonov.jsonfroms.cupertino.renderers.util.LocalCupertinoColors
 import com.chobantonov.jsonfroms.material.renderers.additional.CollectionArrayReference
 import com.chobantonov.jsonfroms.material.renderers.additional.ListDetailSelection
+import com.chobantonov.jsonfroms.material.renderers.additional.listDetailEditorNeedsNewGeneration
 import com.chobantonov.jsonfroms.material.renderers.additional.ListDetailSplitPane
 import com.chobantonov.jsonfroms.material.renderers.additional.computeItemLabel
 import com.chobantonov.jsonfroms.material.renderers.additional.reconcileListDetailSelection
@@ -99,7 +101,6 @@ import com.slapps.cupertino.CupertinoAlertDialog
 import com.slapps.cupertino.CupertinoButton
 import com.slapps.cupertino.CupertinoButtonDefaults
 import com.slapps.cupertino.CupertinoText
-import com.slapps.cupertino.ExperimentalCupertinoApi
 import com.slapps.cupertino.cancel
 import com.slapps.cupertino.destructive
 
@@ -152,14 +153,14 @@ fun CupertinoListWithDetailRenderer(props: ComposeJsonFormsRendererProps) {
     val translator = props.state.jsonforms.i18n.translate
     val prefix = stateProps.i18nKeyPrefix
     val values = mapOf("label" to stateProps.label)
-    val addText = translatedActionText(
-        translator, prefix, "addTooltip", "addAriaLabel", "Add item", values = values,
+    val addText = translatedArrayActionText(
+        props.state.jsonforms.i18n, prefix, "addTooltip", "addAriaLabel", "Add item", values = values,
     )
-    val removeText = translatedActionText(
-        translator, prefix, "removeTooltip", "removeAriaLabel", "Delete", "Delete item", values,
+    val removeText = translatedArrayActionText(
+        props.state.jsonforms.i18n, prefix, "removeTooltip", "removeAriaLabel", "Delete", "Delete item", values,
     )
-    val upText = translatedActionText(translator, prefix, "up", "upAriaLabel", "Move up", values = values)
-    val downText = translatedActionText(translator, prefix, "down", "downAriaLabel", "Move down", values = values)
+    val upText = translatedArrayActionText(props.state.jsonforms.i18n, prefix, "up", "upAriaLabel", "Move up", values = values)
+    val downText = translatedArrayActionText(props.state.jsonforms.i18n, prefix, "down", "downAriaLabel", "Move down", values = values)
     fun booleanOption(name: String, default: Boolean): Boolean =
         (listWithDetail.options[name] as? JsonPrimitive)?.booleanOrNull
             ?: when (val global = stateProps.config[name]) {
@@ -194,8 +195,8 @@ fun CupertinoListWithDetailRenderer(props: ComposeJsonFormsRendererProps) {
             props.state.jsonforms.core.data, stateProps.path, itemsArray)
     }
     fun canRemoveAt(index: Int) = !restrict || removalGuard.canRemove(index)
-    val noDataText = translatedText(translator, prefix, "noDataMessage", "No data", values)
-    val noSelectionText = translatedText(translator, prefix, "noSelectionMessage", "No selection", values)
+    val noDataText = translateArrayEmptyState(props.state.jsonforms.i18n, prefix, values = values)
+    val noSelectionText = translateArrayEmptyState(props.state.jsonforms.i18n, prefix, selectionPrompt = true, values = values)
     val childLabelProp = resolveChildLabelProp(listWithDetail, stateProps.schema)
     val pagination = resolveCollectionPagination(
         listWithDetail.options, stateProps.config, defaultEnabled = false,
@@ -219,14 +220,21 @@ fun CupertinoListWithDetailRenderer(props: ComposeJsonFormsRendererProps) {
     var previousItems by remember(stateProps.schema, stateProps.path) {
         mutableStateOf(itemsArray, referentialEqualityPolicy())
     }
+    val hostSubjectVersion = useJsonForms().controller.hostSubjectVersion
+    var previousHostSubjectVersion by remember(stateProps.schema, stateProps.path) {
+        mutableStateOf(hostSubjectVersion)
+    }
     var pendingLocalChange by remember(stateProps.path) { mutableStateOf<PendingListChange?>(null) }
     var pendingRemoval by remember(stateProps.path) { mutableStateOf<PendingListRemoval?>(null) }
-    LaunchedEffect(CollectionArrayReference(itemsArray), canRemove, props.state.jsonforms.core.data) {
+    LaunchedEffect(CollectionArrayReference(itemsArray), canRemove, props.state.jsonforms.core.data,
+        hostSubjectVersion) {
+        val hostSubjectChanged = hostSubjectVersion != previousHostSubjectVersion
+        previousHostSubjectVersion = hostSubjectVersion
         if (pendingRemoval?.let { !canRemove || it.snapshot !== itemsArray || !canRemoveAt(it.index) } == true)
             pendingRemoval = null
         if (itemsArray !== previousItems) {
             val local = pendingLocalChange
-            selection = if (local != null && itemsArray == local.result) {
+            val nextSelection = if (local != null && itemsArray == local.result) {
                 if (pagination.enabled && local.addedIndex != null)
                     currentPage = local.addedIndex / pageSize + 1
                 local.selectedIndex?.takeIf { it in itemsArray.indices }
@@ -234,6 +242,9 @@ fun CupertinoListWithDetailRenderer(props: ComposeJsonFormsRendererProps) {
             } else {
                 reconcileListDetailSelection(selection, previousItems, itemsArray)
             }
+            if (listDetailEditorNeedsNewGeneration(selection, nextSelection, hostSubjectChanged))
+                selectionGeneration++
+            selection = nextSelection
             pendingLocalChange = null
             previousItems = itemsArray
         }
@@ -315,9 +326,7 @@ fun CupertinoListWithDetailRenderer(props: ComposeJsonFormsRendererProps) {
         ListDetailSplitPane(
             identity = stateProps.schema to stateProps.path,
             dividerColor = LocalCupertinoColors.current.separator,
-            resizeLabel = translatedText(
-                translator, prefix, "resizeAriaLabel", "Resize list and detail panes", values,
-            ),
+            resizeLabel = translateListDetailResizeLabel(props.state.jsonforms.i18n, prefix, values),
             list = { listModifier ->
                 val onSelect: (Int) -> Unit = { index ->
                     if (selection?.index != index) selectionGeneration++

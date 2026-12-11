@@ -30,6 +30,29 @@ class DemoSettingsFocusUiTest {
     @Test
     fun settingsFocusMovesInsideAndReturnsOnEscapeAndBackdrop() =
         settingsFocusFlow(DemoUiStyle.Material)
+
+    @Test
+    fun cupertinoCloseButtonReturnsFocusToSettingsAction() = runComposeUiTest {
+        val store = MapSettings()
+        DemoPreferences(store).save(DemoSettings(uiStyle = DemoUiStyle.Cupertino))
+        val example = ExampleDescription(
+            name = "settings-close", label = "Settings close",
+            data = Json.parseToJsonElement("""{"name":"Ada"}"""),
+            schema = JsonSchema(Json.parseToJsonElement(
+                """{"type":"object","properties":{"name":{"type":"string"}}}"""
+            ).jsonObject),
+            uischema = ControlElement("#/properties/name"),
+        )
+        setContent { ExamplesComposeApp(examples = listOf(example), settingsStore = store) }
+
+        val open = onNodeWithContentDescription("Open settings")
+        open.performClick()
+        val close = onAllNodesWithContentDescription("Close settings").onLast()
+        close.assertIsFocused()
+        close.performClick()
+        open.assertIsFocused()
+        onNodeWithTag("settings-panel").assertDoesNotExist()
+    }
 }
 
 @OptIn(ExperimentalTestApi::class)
